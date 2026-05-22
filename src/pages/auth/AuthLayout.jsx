@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const AuthLayout = ({ children, imageContent }) => {
+export const AuthLayout = ({ children, imageContent, onNavigate }) => {
   return (
     <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--color-bg)' }}>
       {/* Left side: Image / Branding */}
@@ -47,15 +47,21 @@ export const AuthLayout = ({ children, imageContent }) => {
       }}>
         {/* Header / Nav */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4rem' }}>
-          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div 
+            onClick={() => onNavigate && onNavigate('landing')}
+            style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+          >
             <div style={{ width: '20px', height: '20px', backgroundColor: 'var(--color-primary)', borderRadius: '4px' }}></div>
             TAYSSIR
           </div>
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', fontSize: '0.875rem', fontWeight: 600 }}>
-            <a href="#" style={{ color: 'var(--color-text-muted)' }}>S'inscrire</a>
-            <a href="#" style={{ color: 'var(--color-text-muted)' }}>Comment ça marche</a>
-            <button style={{ backgroundColor: 'var(--color-primary)', color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: 'var(--radius-full)', fontWeight: 600, cursor: 'pointer' }}>S'inscrire</button>
-            <button style={{ backgroundColor: 'transparent', color: 'var(--color-text-main)', border: '1px solid var(--color-border)', padding: '0.5rem 1rem', borderRadius: 'var(--radius-full)', fontWeight: 600, cursor: 'pointer' }}>Connexion</button>
+            <a href="#" onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('landing'); }} style={{ color: 'var(--color-text-muted)' }}>Comment ça marche</a>
+            <button 
+              onClick={() => onNavigate && onNavigate('register')}
+              style={{ backgroundColor: 'var(--color-primary)', color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: 'var(--radius-full)', fontWeight: 600, cursor: 'pointer' }}
+            >
+              S'inscrire
+            </button>
           </div>
         </div>
 

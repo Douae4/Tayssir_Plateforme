@@ -20,6 +20,9 @@ class MissionResource extends JsonResource
             'category' => [
                 'id' => $this->category->id,
                 'name' => $this->category->name,
+                'name_fr' => $this->category->name_fr ?? $this->category->name,
+                'name_en' => $this->category->name_en ?? $this->category->name,
+                'name_ar' => $this->category->name_ar ?? $this->category->name,
             ],
             'client' => [
                 'id' => $this->client->id,

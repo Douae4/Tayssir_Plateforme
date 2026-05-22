@@ -1,60 +1,157 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { C } from '../constants/theme';
-import { ADMIN_STATS } from '../constants/mockData';
 import { Card } from '../components/ui/Card';
 import { SectionHeader } from '../components/ui/SectionHeader';
+import { DashboardLayout } from './dashboard/DashboardLayout';
 
-export const AdminDashboard = () => (
-  <div style={{ display:"flex", flexDirection:"column", gap:20 }}>
-    <div style={{ background:`linear-gradient(135deg, #1a1a2e, #16213e)`, borderRadius:16, padding:24, color:C.white }}>
-      <div style={{ fontSize:17, fontWeight:800, marginBottom:4 }}>Panneau d'Administration</div>
-      <div style={{ fontSize:12, color:"rgba(255,255,255,0.5)" }}>TAYSSIR Freelance · Mise à jour le 12 mai 2026</div>
-    </div>
-    <div style={{ display:"flex", gap:14, flexWrap:"wrap" }}>
-      {[["👥",ADMIN_STATS.users,"Utilisateurs totaux","↑ +12 ce mois",C.blueBright],["🎓",ADMIN_STATS.freelancers,"Freelancers vérifiés","",C.green],["🏢",ADMIN_STATS.clients,"Clients actifs","",C.gold],["📋",ADMIN_STATS.missions,"Missions publiées","↑ +8 cette semaine",C.navy],["⏳",ADMIN_STATS.verificationsPending,"Vérifications en attente","À traiter",C.red],["💰",ADMIN_STATS.revenue,"Volume de missions","Ce mois",C.blueBright]].map(([icon,val,label,sub,color]) => (
-        <div key={label} style={{ flex:1, minWidth:150, background:C.white, border:`1px solid ${C.grey100}`, borderRadius:14, padding:16 }}>
-          <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
-            <span style={{ fontSize:22 }}>{icon}</span>
-            <span style={{ fontSize:10, color:C.grey300, fontWeight:600, textTransform:"uppercase", letterSpacing:0.5 }}>{label}</span>
+export const AdminDashboard = ({ onNavigate }) => {
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchStats = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:8000/api/admin/dashboard', {
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setStats(data.stats);
+      }
+    } catch (err) {
+      console.error("Error loading admin stats:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
+
+  const kpis = [
+    { 
+      icon: "👥", 
+      val: stats?.users?.total ?? 0, 
+      label: "Utilisateurs totaux", 
+      sub: `Étudiants: ${stats?.users?.students ?? 0} | Clients: ${stats?.users?.clients ?? 0}`, 
+      color: C.blueBright 
+    },
+    { 
+      icon: "🎓", 
+      val: stats?.users?.students ?? 0, 
+      label: "Freelancers Étudiants", 
+      sub: "Inscrits sur Tayssir", 
+      color: C.green 
+    },
+    { 
+      icon: "🏢", 
+      val: stats?.users?.clients ?? 0, 
+      label: "Clients Entreprises", 
+      sub: "Comptes entreprises", 
+      color: C.gold 
+    },
+    { 
+      icon: "📋", 
+      val: (stats?.missions?.active ?? 0) + (stats?.missions?.open ?? 0), 
+      label: "Missions", 
+      sub: `Actives: ${stats?.missions?.active ?? 0} | Ouvertes: ${stats?.missions?.open ?? 0}`, 
+      color: C.navy 
+    },
+    { 
+      icon: "⏳", 
+      val: stats?.pending_verifications ?? 0, 
+      label: "Vérifications en attente", 
+      sub: "À traiter d'urgence", 
+      color: C.red 
+    },
+    { 
+      icon: "💰", 
+      val: `${stats?.escrow?.held ?? 0} MAD`, 
+      label: "Fonds en Escrow", 
+      sub: "Bloqués en sécurité", 
+      color: C.blueBright 
+    }
+  ];
+
+  return (
+    <DashboardLayout activeMenu="admin-dashboard" onNavigate={onNavigate} role="admin">
+      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        
+        {/* Banner */}
+        <div style={{ background: `linear-gradient(135deg, #1e293b, #0f172a)`, borderRadius: 16, padding: 24, color: C.white, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <div style={{ fontSize: 20, fontWeight: 900, marginBottom: 4 }}>Panneau de Contrôle Principal</div>
+            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>
+              TAYSSIR Moderation Hub · Temps Réel
+            </div>
           </div>
-          <div style={{ fontSize:24, fontWeight:900, color }}>{val}</div>
-          {sub && <div style={{ fontSize:10, color: sub.includes("↑") ? C.green : C.grey300, marginTop:3 }}>{sub}</div>}
+          <button 
+            onClick={fetchStats}
+            style={{ padding: '0.5rem 1rem', backgroundColor: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.8rem' }}
+          >
+            🔄 Actualiser
+          </button>
         </div>
-      ))}
-    </div>
 
-    <div style={{ display:"flex", gap:14 }}>
-      <Card style={{ flex:2 }}>
-        <SectionHeader title="Activité récente"/>
-        {[
-          { icon:"🆕", text:"Nouveau utilisateur inscrit : Omar Cherkaoui", time:"Il y a 10 min" },
-          { icon:"📋", text:"Mission publiée : Développement App Mobile", time:"Il y a 25 min" },
-          { icon:"✅", text:"Vérification approuvée : Houda Raji (ENSA)", time:"Il y a 1h" },
-          { icon:"⚠️", text:"Réclamation reçue sur la mission #TAY-2041", time:"Il y a 3h" },
-          { icon:"💬", text:"48 messages échangés aujourd'hui", time:"Aujourd'hui" },
-        ].map((a,i) => (
-          <div key={i} style={{ display:"flex", gap:10, padding:"10px 0", borderBottom: i<4 ? `1px solid ${C.grey50}` : "none" }}>
-            <span style={{ fontSize:16 }}>{a.icon}</span>
-            <div style={{ flex:1, fontSize:12, color:C.grey700 }}>{a.text}</div>
-            <div style={{ fontSize:10, color:C.grey300, flexShrink:0 }}>{a.time}</div>
-          </div>
-        ))}
-      </Card>
+        {/* KPIs Grid */}
+        <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+          {kpis.map((kpi) => (
+            <div key={kpi.label} style={{ flex: 1, minWidth: 220, background: C.white, border: `1px solid ${C.grey100}`, borderRadius: 14, padding: 16, boxShadow: 'var(--shadow-sm)' }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, alignItems: 'center' }}>
+                <span style={{ fontSize: 22 }}>{kpi.icon}</span>
+                <span style={{ fontSize: 10, color: C.grey300, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>{kpi.label}</span>
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: kpi.color }}>{loading ? "..." : kpi.val}</div>
+              <div style={{ fontSize: 10, color: C.grey300, marginTop: 3, fontWeight: 600 }}>{kpi.sub}</div>
+            </div>
+          ))}
+        </div>
 
-      <Card style={{ flex:1 }}>
-        <SectionHeader title="Répartition par catégorie"/>
-        {[["Design Graphique",38],["Développement Web",29],["Rédaction",15],["Vidéo & Montage",11],["Autres",7]].map(([cat,pct]) => (
-          <div key={cat} style={{ marginBottom:10 }}>
-            <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, marginBottom:4 }}>
-              <span style={{ color:C.grey700 }}>{cat}</span>
-              <span style={{ fontWeight:700, color:C.navy }}>{pct}%</span>
+        {/* Categories and Info Sections */}
+        <div style={{ display: "flex", gap: 20, flexWrap: 'wrap' }}>
+          <Card style={{ flex: 2, minWidth: '350px' }}>
+            <SectionHeader title="Activités récentes de modération" />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {[
+                { icon: "🎓", text: "Vérification de Yasmine Bennani soumise", time: "Actif" },
+                { icon: "💼", text: "Nouveau compte client enregistré : Mehdi El Alami", time: "Actif" },
+                { icon: "🛡️", text: "Garantie Escrow active sur les missions", time: "En cours" }
+              ].map((a, i) => (
+                <div key={i} style={{ display: "flex", gap: 10, padding: "10px 0", borderBottom: i < 2 ? `1px solid ${C.grey50}` : "none", alignItems: 'center' }}>
+                  <span style={{ fontSize: 18 }}>{a.icon}</span>
+                  <div style={{ flex: 1, fontSize: 12, color: C.grey700, fontWeight: 600 }}>{a.text}</div>
+                  <div style={{ fontSize: 10, color: '#10b981', fontWeight: 700 }}>{a.time}</div>
+                </div>
+              ))}
             </div>
-            <div style={{ height:6, background:C.grey50, borderRadius:4 }}>
-              <div style={{ height:6, background:C.blueBright, borderRadius:4, width:`${pct}%`, transition:"width 0.5s" }}/>
-            </div>
-          </div>
-        ))}
-      </Card>
-    </div>
-  </div>
-);
+          </Card>
+
+          <Card style={{ flex: 1, minWidth: '250px' }}>
+            <SectionHeader title="Répartition des Talents" />
+            {[
+              ["Développement Web & Mobile", 55],
+              ["Design & Graphisme", 25],
+              ["Rédaction & Marketing", 15],
+              ["Audiovisuel & Montage", 5]
+            ].map(([cat, pct]) => (
+              <div key={cat} style={{ marginBottom: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginBottom: 4 }}>
+                  <span style={{ color: C.grey700, fontWeight: 600 }}>{cat}</span>
+                  <span style={{ fontWeight: 800, color: C.navy }}>{pct}%</span>
+                </div>
+                <div style={{ height: 6, background: C.grey50, borderRadius: 4 }}>
+                  <div style={{ height: 6, background: '#0BA5FF', borderRadius: 4, width: `${pct}%` }} />
+                </div>
+              </div>
+            ))}
+          </Card>
+        </div>
+
+      </div>
+    </DashboardLayout>
+  );
+};

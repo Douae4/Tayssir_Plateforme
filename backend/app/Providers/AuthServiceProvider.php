@@ -7,15 +7,12 @@ use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvid
 
 class AuthServiceProvider extends ServiceProvider
 {
-    /**
-     * The model to policy mappings for the application.
-     *
-     * @var array<class-string, class-string>
-     */
     protected $policies = [
-        // 'App\Models\Model' => 'App\Policies\ModelPolicy',
+        \App\Models\Mission::class => \App\Policies\MissionPolicy::class,
+        \App\Models\Contract::class => \App\Policies\ContractPolicy::class,
+        \App\Models\Conversation::class => \App\Policies\ConversationPolicy::class,
+        \App\Models\Review::class => \App\Policies\ReviewPolicy::class,
     ];
-
     /**
      * Register any authentication / authorization services.
      */

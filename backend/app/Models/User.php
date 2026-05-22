@@ -12,7 +12,8 @@ class User extends Authenticatable
 
     protected $fillable = [
         'first_name', 'last_name', 'email', 'password', 'phone', 
-        'avatar', 'role', 'language', 'dark_mode', 'bio', 'status'
+        'avatar', 'cv_path', 'role', 'language', 'dark_mode', 'bio', 'status',
+        'date_of_birth', 'company_name', 'company_website', 'city'
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -30,4 +31,6 @@ class User extends Authenticatable
     public function missions() { return $this->hasMany(Mission::class, 'client_id'); }
     public function contractsAsClient() { return $this->hasMany(Contract::class, 'client_id'); }
     public function contractsAsStudent() { return $this->hasMany(Contract::class, 'student_id'); }
+    public function withdrawalRequests() { return $this->hasMany(WithdrawalRequest::class); }
+    public function reviewsReceived() { return $this->hasMany(Review::class, 'reviewed_user_id'); }
 }

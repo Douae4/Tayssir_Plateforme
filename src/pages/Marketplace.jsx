@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Search, Star, Heart, CheckCircle } from 'lucide-react';
 
 export const Marketplace = ({ onNavigate }) => {
   const [activeTab, setActiveTab] = useState('Tous');
@@ -22,8 +23,8 @@ export const Marketplace = ({ onNavigate }) => {
         
         <div style={{ display: 'flex', width: '100%', maxWidth: '800px', boxShadow: 'var(--shadow-md)', borderRadius: 'var(--radius-full)' }}>
           <div style={{ flex: 1, position: 'relative' }}>
-            <span style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', fontSize: '1.25rem' }}>🔍</span>
-            <input type="text" placeholder="Quel service recherchez-vous ? (ex: logo, site web...)" style={{ width: '100%', padding: '1.25rem 2rem 1.25rem 3.5rem', border: '1px solid var(--color-border)', borderRight: 'none', borderRadius: 'var(--radius-full) 0 0 var(--radius-full)', fontSize: '1rem', outline: 'none' }} />
+            <Search size={18} style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
+            <input type="text" placeholder="Quel service recherchez-vous ? (ex: logo, site web...)" style={{ width: '100%', padding: '1.25rem 2rem 1.25rem 3.5rem', border: '1px solid var(--color-border)', borderRight: 'none', borderRadius: 'var(--radius-full) 0 0 var(--radius-full)', fontSize: '1rem', outline: 'none', boxSizing: 'border-box' }} />
           </div>
           <button className="hover-lift" style={{ backgroundColor: '#2563eb', color: 'white', border: 'none', padding: '0 3rem', borderRadius: '0 var(--radius-full) var(--radius-full) 0', fontSize: '1rem', fontWeight: 700, cursor: 'pointer' }}>
             Rechercher
@@ -95,8 +96,9 @@ export const Marketplace = ({ onNavigate }) => {
             <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-text-main)', marginBottom: '1rem' }}>Note minimale</div>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               {[4.5, 4.0, 3.0].map(rating => (
-                <button key={rating} style={{ padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', backgroundColor: 'var(--color-surface)', color: 'var(--color-text-main)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', flex: 1 }}>
-                  {rating} ★
+                <button key={rating} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', backgroundColor: 'var(--color-surface)', color: 'var(--color-text-main)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', flex: 1 }}>
+                  <span>{rating}</span>
+                  <Star size={12} style={{ fill: '#f59e0b', stroke: '#f59e0b' }} />
                 </button>
               ))}
             </div>
@@ -126,7 +128,7 @@ export const Marketplace = ({ onNavigate }) => {
                 <div style={{ width: '100%', height: '180px', position: 'relative' }}>
                   <img src={service.img} alt={service.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   <button style={{ position: 'absolute', top: '10px', right: '10px', width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.9)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>
-                    🤍
+                    <Heart size={16} style={{ color: 'var(--color-text-muted)' }} />
                   </button>
                 </div>
 
@@ -139,8 +141,9 @@ export const Marketplace = ({ onNavigate }) => {
                       {service.author[0]}
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        {service.author} {service.verified && <span style={{ color: '#10b981', fontSize: '0.875rem' }}>✓</span>}
+                      <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span>{service.author}</span>
+                        {service.verified && <CheckCircle size={14} style={{ color: '#10b981' }} />}
                       </div>
                     </div>
                   </div>
@@ -152,7 +155,9 @@ export const Marketplace = ({ onNavigate }) => {
                   {/* Footer Row */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.875rem', fontWeight: 600 }}>
-                      <span style={{ color: '#f59e0b' }}>★ {service.rating}</span> <span style={{ color: 'var(--color-text-light)', fontWeight: 400 }}>({service.reviews})</span>
+                      <Star size={14} style={{ color: '#f59e0b', fill: '#f59e0b' }} />
+                      <span style={{ color: 'var(--color-text-main)' }}>{service.rating}</span>
+                      <span style={{ color: 'var(--color-text-light)', fontWeight: 400 }}>({service.reviews})</span>
                     </div>
                     <div style={{ fontSize: '1.125rem', fontWeight: 900, color: 'var(--color-text-main)' }}>
                       À partir de {service.price} <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>MAD</span>

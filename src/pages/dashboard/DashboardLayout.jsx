@@ -1,4 +1,19 @@
 import React from 'react';
+import { 
+  Settings, 
+  CheckSquare, 
+  Users, 
+  Scale, 
+  DollarSign, 
+  BarChart3, 
+  Briefcase, 
+  MessageSquare, 
+  Wallet, 
+  User, 
+  Heart, 
+  Home, 
+  LogOut 
+} from 'lucide-react';
 
 export const DashboardLayout = ({ children, activeMenu, onNavigate, role = 'student' }) => {
   
@@ -11,51 +26,52 @@ export const DashboardLayout = ({ children, activeMenu, onNavigate, role = 'stud
   let menuItems = [];
   if (role === 'admin') {
     menuItems = [
-      { id: 'admin-dashboard', icon: '📊', label: "Vue d'ensemble" },
-      { id: 'admin-verifications', icon: '✓', label: "Vérifications" },
-      { id: 'admin-users', icon: '👥', label: "Utilisateurs" },
-      { id: 'admin-litiges', icon: '⚖️', label: "Litiges" },
-      { id: 'admin-revenus', icon: '💰', label: "Revenus" },
+      { id: 'settings', icon: Settings, label: "Paramètres" },
+      { id: 'admin-verifications', icon: CheckSquare, label: "Vérifications" },
+      { id: 'admin-users', icon: Users, label: "Utilisateurs" },
+      { id: 'admin-litiges', icon: Scale, label: "Litiges" },
+      { id: 'admin-revenus', icon: DollarSign, label: "Revenus" },
     ];
   } else if (role === 'client') {
     menuItems = [
       { section: 'MON ENTREPRISE' },
-      { id: 'client-dashboard', icon: '📈', label: 'Dashboard' },
-      { id: 'active-projects', icon: '📋', label: 'Projets Actifs' },
-      { id: 'chat', icon: '💬', label: 'Messages' },
-      { id: 'wallet', icon: '💳', label: 'Mon Wallet' },
+      { id: 'client-dashboard', icon: BarChart3, label: 'Dashboard' },
+      { id: 'active-projects', icon: Briefcase, label: 'Projets Actifs' },
+      { id: 'chat', icon: MessageSquare, label: 'Messages' },
+      { id: 'wallet', icon: Wallet, label: 'Mon Wallet' },
       { section: 'COMPTE' },
-      { id: 'favorites', icon: '🤍', label: 'Talents Favoris' },
-      { id: 'settings', icon: '⚙️', label: 'Paramètres' },
+      { id: 'profile', icon: User, label: 'Mon Profil' },
+      { id: 'favorites', icon: Heart, label: 'Talents Favoris' },
+      { id: 'settings', icon: Settings, label: 'Paramètres' },
     ];
   } else {
     menuItems = [
       { section: 'PRINCIPAL' },
-      { id: 'dashboard', icon: '🏠', label: 'Accueil' },
-      { id: 'my-gigs', icon: '📋', label: 'Mes Services' },
-      { id: 'chat', icon: '💬', label: 'Messages' },
-      { id: 'finance', icon: '💰', label: 'Finance' },
+      { id: 'dashboard', icon: Home, label: 'Accueil' },
+      { id: 'my-gigs', icon: Briefcase, label: 'Mes Services' },
+      { id: 'chat', icon: MessageSquare, label: 'Messages' },
+      { id: 'finance', icon: DollarSign, label: 'Finance' },
       { section: 'COMPTE' },
-      { id: 'verification', icon: '✅', label: 'Vérification' },
-      { id: 'settings', icon: '⚙️', label: 'Paramètres' },
-      { id: 'admin-dashboard', icon: '🛡️', label: 'Admin Panel' },
+      { id: 'profile', icon: User, label: 'Mon Profil' },
+      { id: 'verification', icon: CheckSquare, label: 'Vérification' },
+      { id: 'settings', icon: Settings, label: 'Paramètres' },
     ];
   }
 
   return (
-    <div style={{ display: 'flex', flex: 1, height: 'calc(100vh - 80px)', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flex: 1, height: isAdmin ? '100vh' : 'calc(100vh - 80px)', overflow: 'hidden' }}>
       
       {/* Sidebar */}
       <div style={{ 
         width: '260px', 
         backgroundColor: sidebarBg, 
-        borderRight: isAdmin ? 'none' : '1px solid var(--color-border)', 
+        borderRight: '1px solid var(--color-border)', 
         display: 'flex', 
-        flexDirection: 'column',
-        padding: '2rem 1rem',
-        overflowY: 'auto'
+        flexDirection: 'column', 
+        padding: '1.5rem 1rem',
+        boxSizing: 'border-box'
       }}>
-        
+
         {isAdmin && (
           <div style={{ marginBottom: '2rem', paddingLeft: '1rem' }}>
             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'white', letterSpacing: '-0.5px' }}>TAYSSIR</div>
@@ -84,6 +100,7 @@ export const DashboardLayout = ({ children, activeMenu, onNavigate, role = 'stud
             }
 
             const isActive = activeMenu === item.id;
+            const IconComponent = item.icon;
             return (
               <li key={item.id}>
                 <button 
@@ -96,13 +113,35 @@ export const DashboardLayout = ({ children, activeMenu, onNavigate, role = 'stud
                     fontWeight: isActive ? 700 : 600,
                     fontSize: '0.875rem', cursor: 'pointer', transition: 'all var(--transition-fast)'
                   }}>
-                  <span style={{ fontSize: '1.1rem' }}>{item.icon}</span>
+                  {IconComponent && <IconComponent size={18} style={{ opacity: isActive ? 1 : 0.8 }} />}
                   {item.label}
                 </button>
               </li>
             );
           })}
         </ul>
+
+        {isAdmin && (
+          <div style={{ marginTop: 'auto', paddingTop: '1.5rem', borderTop: '1px solid #1e293b' }}>
+            <button 
+              onClick={() => {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.reload();
+              }}
+              style={{ 
+                width: '100%', display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.875rem 1rem', 
+                borderRadius: 'var(--radius-md)', border: 'none', 
+                backgroundColor: 'transparent',
+                color: '#ef4444',
+                fontWeight: 700,
+                fontSize: '0.875rem', cursor: 'pointer', transition: 'all var(--transition-fast)'
+              }}>
+              <LogOut size={18} />
+              Déconnexion
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Main Content Area */}

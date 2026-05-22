@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Search, Clock, Users } from 'lucide-react';
 import { C } from '../constants/theme';
 import { CATEGORIES, MISSIONS } from '../constants/mockData';
 import { Card } from '../components/ui/Card';
@@ -43,8 +44,11 @@ export const MissionsView = ({ mode="browse" }) => {
         </div>
       )}
 
-      <div style={{ display:"flex", gap:12, marginBottom:20, alignItems:"center" }}>
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="🔍  Rechercher une mission..." style={{ flex:1, border:`1.5px solid ${C.grey100}`, borderRadius:10, padding:"10px 16px", fontSize:13, color:C.navy, background:C.white, outline:"none", fontFamily:"inherit" }}/>
+      <div style={{ display:"flex", gap:12, marginBottom:20, alignItems:"center", width: '100%' }}>
+        <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
+          <Search size={16} style={{ position: 'absolute', left: '14px', color: 'var(--color-text-muted)', pointerEvents: 'none' }} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher une mission..." style={{ width: '100%', border:`1.5px solid ${C.grey100}`, borderRadius:10, padding:"10px 16px 10px 38px", fontSize:13, color:C.navy, background:C.white, outline:"none", fontFamily:"inherit", boxSizing: 'border-box' }}/>
+        </div>
         <Btn variant="gold" onClick={() => setShowModal(true)}>+ Publier une mission</Btn>
       </div>
 
@@ -69,8 +73,14 @@ export const MissionsView = ({ mode="browse" }) => {
             <p style={{ fontSize:12, color:C.grey500, lineHeight:1.6, marginBottom:12 }}>{m.desc.slice(0,100)}...</p>
             <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:12 }}>
               <Badge color="grey">{m.category}</Badge>
-              <Badge color="grey">⏱ {m.deadline}</Badge>
-              <Badge color="grey">👥 {m.applications} candidats</Badge>
+              <Badge color="grey" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <Clock size={12} />
+                <span>{m.deadline}</span>
+              </Badge>
+              <Badge color="grey" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <Users size={12} />
+                <span>{m.applications} candidats</span>
+              </Badge>
             </div>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
               <div style={{ fontSize:11, color:C.grey300 }}>Par {m.client} · {m.posted}</div>

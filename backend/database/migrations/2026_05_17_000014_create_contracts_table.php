@@ -12,7 +12,7 @@ return new class extends Migration {
             $table->decimal('amount', 10, 2);
             $table->date('start_date');
             $table->date('delivery_date')->nullable();
-            $table->enum('status', ['active', 'completed', 'disputed', 'cancelled'])->default('active');
+            $table->enum('status', ['active', 'delivered', 'completed', 'disputed', 'cancelled'])->default('active');
             $table->timestamps();
         });
     }

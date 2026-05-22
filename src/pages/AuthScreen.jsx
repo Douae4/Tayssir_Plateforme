@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CheckCircle, ShieldCheck, Star, Smartphone, GraduationCap, Building, Key, FileText } from 'lucide-react';
 import { C } from '../constants/theme';
 import { Input } from '../components/ui/Input';
 import { Btn } from '../components/ui/Btn';
@@ -34,18 +35,29 @@ export const AuthScreen = ({ onLogin }) => {
           <p style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", lineHeight: 1.7, margin: 0 }}>
             Connectez-vous avec des talents étudiants vérifiés dans le design, le développement, la vidéo et bien plus encore.
           </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
-            {["✅ Freelancers 100% étudiants vérifiés","🔒 Paiements sécurisés","⭐ Avis et notes clients","📱 Interface moderne et intuitive"].map(f => (
-              <div key={f} style={{ fontSize: 13, color: "rgba(255,255,255,0.7)", display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 14 }}>{f.split(" ")[0]}</span>
-                {f.slice(3)}
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
+            {[
+              { text: "Freelancers 100% étudiants vérifiés", icon: <CheckCircle size={16} style={{ color: '#10b981' }} /> },
+              { text: "Paiements sécurisés", icon: <ShieldCheck size={16} style={{ color: '#10b981' }} /> },
+              { text: "Avis et notes clients", icon: <Star size={16} style={{ fill: '#f59e0b', stroke: '#f59e0b' }} /> },
+              { text: "Interface moderne et intuitive", icon: <Smartphone size={16} style={{ color: '#60a5fa' }} /> }
+            ].map((item, idx) => (
+              <div key={idx} style={{ fontSize: 13, color: "rgba(255,255,255,0.7)", display: "flex", alignItems: "center", gap: 8 }}>
+                {item.icon}
+                <span>{item.text}</span>
               </div>
             ))}
           </div>
           <div style={{ display: "flex", gap: 20, marginTop: 10 }}>
             <div><div style={{ fontSize: 22, fontWeight: 800, color: C.gold }}>189</div><div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>Freelancers actifs</div></div>
             <div><div style={{ fontSize: 22, fontWeight: 800, color: C.gold }}>124</div><div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>Missions publiées</div></div>
-            <div><div style={{ fontSize: 22, fontWeight: 800, color: C.gold }}>4.8★</div><div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>Note moyenne</div></div>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 22, fontWeight: 800, color: C.gold }}>
+                <span>4.8</span>
+                <Star size={16} style={{ fill: C.gold, stroke: C.gold }} />
+              </div>
+              <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>Note moyenne</div>
+            </div>
           </div>
         </div>
 
@@ -58,9 +70,18 @@ export const AuthScreen = ({ onLogin }) => {
 
               {/* Role selector */}
               <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
-                {[["freelancer","🎓 Étudiant"],["client","🏢 Client"],["admin","🔑 Admin"]].map(([r,l]) => (
-                  <div key={r} onClick={() => setRole(r)} style={{ flex:1, textAlign:"center", padding:"8px 4px", borderRadius:8, border:`1.5px solid ${role===r ? C.blueBright : C.grey100}`, background: role===r ? C.blueLight : C.offwhite, cursor:"pointer", fontSize:11, fontWeight:700, color: role===r ? C.blueBright : C.grey500, transition:"all 0.15s" }}>
-                    {l}
+                {[
+                  { r: "freelancer", l: "Étudiant", icon: <GraduationCap size={14} /> },
+                  { r: "client", l: "Client", icon: <Building size={14} /> },
+                  { r: "admin", l: "Admin", icon: <Key size={14} /> }
+                ].map(({ r, l, icon }) => (
+                  <div 
+                    key={r} 
+                    onClick={() => setRole(r)} 
+                    style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', padding: "8px 4px", borderRadius: 8, border: `1.5px solid ${role === r ? C.blueBright : C.grey100}`, background: role === r ? C.blueLight : C.offwhite, cursor: "pointer", fontSize: 11, fontWeight: 700, color: role === r ? C.blueBright : C.grey500, transition: "all 0.15s" }}
+                  >
+                    {icon}
+                    <span>{l}</span>
                   </div>
                 ))}
               </div>
@@ -77,9 +98,9 @@ export const AuthScreen = ({ onLogin }) => {
               </Btn>
               <div style={{ textAlign: "center", margin: "16px 0", fontSize: 12, color: C.grey300 }}>— ou continuer avec —</div>
               <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
-                {[["Google","#4285F4"],["Facebook","#1877F2"]].map(([n,c]) => (
+                {[["Google","#4285F4","G"],["Facebook","#1877F2","F"]].map(([n,c,char]) => (
                   <button key={n} style={{ flex:1, padding:"9px", border:`1px solid ${C.grey100}`, borderRadius:8, background:C.white, fontSize:12, fontWeight:600, color:c, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:6 }}>
-                    <span style={{ fontSize:14 }}>{n==="Google"?"🅶":"📘"}</span> {n}
+                    <span style={{ fontWeight: 800, fontSize: 13 }}>{char}</span> {n}
                   </button>
                 ))}
               </div>
@@ -95,9 +116,17 @@ export const AuthScreen = ({ onLogin }) => {
               <h2 style={{ fontSize: 20, fontWeight: 800, color: C.navy, margin: "0 0 6px" }}>Créer un compte</h2>
               <p style={{ fontSize: 12, color: C.grey300, margin: "0 0 20px" }}>Rejoignez TAYSSIR Freelance</p>
               <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
-                {[["freelancer","🎓 Étudiant Freelancer"],["client","🏢 Client"]].map(([r,l]) => (
-                  <div key={r} onClick={() => setRole(r)} style={{ flex:1, textAlign:"center", padding:"10px 6px", borderRadius:8, border:`1.5px solid ${role===r ? C.blueBright : C.grey100}`, background: role===r ? C.blueLight : C.offwhite, cursor:"pointer", fontSize:11, fontWeight:700, color: role===r ? C.blueBright : C.grey500 }}>
-                    {l}
+                {[
+                  { r: "freelancer", l: "Étudiant Freelancer", icon: <GraduationCap size={14} /> },
+                  { r: "client", l: "Client", icon: <Building size={14} /> }
+                ].map(({ r, l, icon }) => (
+                  <div 
+                    key={r} 
+                    onClick={() => setRole(r)} 
+                    style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', padding: "10px 6px", borderRadius: 8, border: `1.5px solid ${role === r ? C.blueBright : C.grey100}`, background: role === r ? C.blueLight : C.offwhite, cursor: "pointer", fontSize: 11, fontWeight: 700, color: role === r ? C.blueBright : C.grey500 }}
+                  >
+                    {icon}
+                    <span>{l}</span>
                   </div>
                 ))}
               </div>
@@ -129,12 +158,15 @@ export const AuthScreen = ({ onLogin }) => {
                 <h2 style={{ fontSize:18, fontWeight:800, color:C.navy, margin:0 }}>Vérification Étudiant</h2>
               </div>
               <div style={{ background:C.goldLight, border:`1px solid ${C.gold}`, borderRadius:10, padding:12, marginBottom:20 }}>
-                <p style={{ fontSize:12, color:C.goldDark, margin:0, lineHeight:1.6 }}>
-                  🎓 Uploadez votre carte étudiante ou attestation d'inscription. L'admin validera votre compte sous 24h.
+                <p style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize:12, color:C.goldDark, margin:0, lineHeight:1.6 }}>
+                  <GraduationCap size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <span>Uploadez votre carte étudiante ou attestation d'inscription. L'admin validera votre compte sous 24h.</span>
                 </p>
               </div>
               <div style={{ border:`2px dashed ${C.grey100}`, borderRadius:12, padding:30, textAlign:"center", marginBottom:20, cursor:"pointer" }}>
-                <div style={{ fontSize:32, marginBottom:8 }}>📄</div>
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
+                  <FileText size={32} style={{ color: 'var(--color-text-muted)' }} />
+                </div>
                 <div style={{ fontSize:13, fontWeight:700, color:C.navy }}>Cliquez pour uploader</div>
                 <div style={{ fontSize:11, color:C.grey300, marginTop:4 }}>PDF, JPG, PNG · Max 5MB</div>
               </div>

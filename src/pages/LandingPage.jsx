@@ -1,55 +1,119 @@
 import React from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
 export const LandingPage = ({ onNavigate }) => {
+  const { t, locale } = useLanguage();
   return (
     <div className="animate-fade-in" style={{ backgroundColor: 'var(--color-bg)', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       
       {/* 1. HERO SECTION */}
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', padding: '4rem 8rem', gap: '4rem', maxWidth: '1600px', margin: '0 auto', width: '100%' }}>
-        
+<div
+  style={{
+    flex: 1,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '4rem 6rem',
+    gap: '4rem',
+    width: '100%',
+    minHeight: '100vh'
+  }}
+>        
         {/* Hero Left Content */}
         <div style={{ flex: 1 }}>
           <div style={{ display: 'inline-block', backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary)', padding: '0.5rem 1rem', borderRadius: 'var(--radius-full)', fontSize: '0.875rem', fontWeight: 700, marginBottom: '2rem', border: '1px solid rgba(37, 99, 235, 0.2)' }}>
-            ✨ La plateforme #1 pour le freelancing étudiant
+            ✨ {locale === 'ar' ? 'المنصة رقم 1 للمستقلين الطلاب' : locale === 'en' ? '#1 Student Freelancing Platform' : 'La plateforme #1 pour le freelancing étudiant'}
           </div>
           
           <h1 style={{ fontSize: '4.5rem', fontWeight: 900, lineHeight: 1.1, color: 'var(--color-text-main)', marginBottom: '1.5rem', letterSpacing: '-2px' }}>
-            Freelancing <br/>
-            par les <span style={{ position: 'relative', display: 'inline-block' }}>
-              étudiants.
-              <svg style={{ position: 'absolute', bottom: '-10px', left: 0, width: '100%', height: '15px' }} viewBox="0 0 200 20" preserveAspectRatio="none">
-                <path d="M0,15 Q100,0 200,15" fill="none" stroke="var(--color-primary)" strokeWidth="6" strokeLinecap="round" />
-              </svg>
-            </span>
+            {locale === 'ar' ? (
+              <>
+                العمل الحر <br/>
+                بواسطة <span style={{ position: 'relative', display: 'inline-block' }}>
+                  الطلاب.
+                  <svg style={{ position: 'absolute', bottom: '-10px', left: 0, width: '100%', height: '15px' }} viewBox="0 0 200 20" preserveAspectRatio="none">
+                    <path d="M0,15 Q100,0 200,15" fill="none" stroke="var(--color-primary)" strokeWidth="6" strokeLinecap="round" />
+                  </svg>
+                </span>
+              </>
+            ) : locale === 'en' ? (
+              <>
+                Freelancing <br/>
+                by <span style={{ position: 'relative', display: 'inline-block' }}>
+                  students.
+                  <svg style={{ position: 'absolute', bottom: '-10px', left: 0, width: '100%', height: '15px' }} viewBox="0 0 200 20" preserveAspectRatio="none">
+                    <path d="M0,15 Q100,0 200,15" fill="none" stroke="var(--color-primary)" strokeWidth="6" strokeLinecap="round" />
+                  </svg>
+                </span>
+              </>
+            ) : (
+              <>
+                Freelancing <br/>
+                par les <span style={{ position: 'relative', display: 'inline-block' }}>
+                  étudiants.
+                  <svg style={{ position: 'absolute', bottom: '-10px', left: 0, width: '100%', height: '15px' }} viewBox="0 0 200 20" preserveAspectRatio="none">
+                    <path d="M0,15 Q100,0 200,15" fill="none" stroke="var(--color-primary)" strokeWidth="6" strokeLinecap="round" />
+                  </svg>
+                </span>
+              </>
+            )}
           </h1>
           
           <p style={{ fontSize: '1.25rem', color: 'var(--color-text-muted)', marginBottom: '3rem', maxWidth: '500px', lineHeight: 1.6 }}>
-            Accédez aux meilleurs talents universitaires. Des étudiants qualifiés monétisent leurs compétences pour réaliser vos projets avec excellence et créativité.
+            {t('hero_subtitle')}
           </p>
 
-          <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-            <button className="hover-lift" onClick={() => onNavigate('register')} style={{ backgroundColor: '#2563eb', color: 'white', border: 'none', padding: '1.25rem 2.5rem', borderRadius: 'var(--radius-full)', fontSize: '1.125rem', fontWeight: 700, cursor: 'pointer', boxShadow: '0 10px 25px -5px rgba(37, 99, 235, 0.4)' }}>
-              Commencer maintenant →
-            </button>
-            <button className="hover-lift" onClick={() => onNavigate('marketplace')} style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text-main)', border: '2px solid var(--color-border)', padding: '1.25rem 2.5rem', borderRadius: 'var(--radius-full)', fontSize: '1.125rem', fontWeight: 700, cursor: 'pointer' }}>
-              Parcourir les services
-            </button>
-          </div>
+<div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+  <button
+    className="hover-lift"
+    onClick={() => onNavigate('register')}
+    style={{
+      backgroundColor: '#2563eb',
+      color: 'white',
+      border: 'none',
+      padding: '0.9rem 1.8rem',
+      borderRadius: 'var(--radius-full)',
+      fontSize: '1rem',
+      fontWeight: 700,
+      cursor: 'pointer',
+      boxShadow: '0 10px 25px -5px rgba(37, 99, 235, 0.4)'
+    }}
+  >
+    {t('cta_start')} {locale === 'ar' ? '←' : '→'}
+  </button>
 
-          <div style={{ display: 'flex', gap: '3rem', marginTop: '4rem' }}>
-            <div>
+  <button
+    className="hover-lift"
+    onClick={() => onNavigate('marketplace')}
+    style={{
+      backgroundColor: 'var(--color-surface)',
+      color: 'var(--color-text-main)',
+      border: '2px solid var(--color-border)',
+      padding: '0.9rem 1.8rem',
+      borderRadius: 'var(--radius-full)',
+      fontSize: '1rem',
+      fontWeight: 700,
+      cursor: 'pointer'
+    }}
+  >
+    {t('cta_browse')}
+  </button>
+</div>
+
+          <div style={{ display: 'flex', gap: '3rem', marginTo            <div>
               <div style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--color-text-main)', letterSpacing: '-1px' }}>2.5k+</div>
-              <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>Étudiants vérifiés</div>
+              <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>{t('stats_students')}</div>
             </div>
             <div style={{ width: '1px', backgroundColor: 'var(--color-border)' }}></div>
             <div>
               <div style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--color-text-main)', letterSpacing: '-1px' }}>850+</div>
-              <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>Missions complétées</div>
+              <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>{t('stats_projects')}</div>
             </div>
             <div style={{ width: '1px', backgroundColor: 'var(--color-border)' }}></div>
             <div>
               <div style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--color-text-main)', letterSpacing: '-1px' }}>4.9/5</div>
-              <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>Note moyenne</div>
+              <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>{t('stats_rating')}</div>
+            </div>
             </div>
           </div>
         </div>
@@ -57,7 +121,7 @@ export const LandingPage = ({ onNavigate }) => {
         {/* Hero Right Visuals */}
         <div style={{ flex: 1, position: 'relative', height: '600px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           
-          <div style={{ position: 'absolute', width: '500px', height: '500px', backgroundColor: 'var(--color-primary-light)', borderRadius: '50%', filter: 'blur(80px)', opacity: 0.5, zIndex: 0 }}></div>
+          <div className="animate-pulse-glow" style={{ position: 'absolute', width: '500px', height: '500px', backgroundColor: 'var(--color-primary-light)', borderRadius: '50%', filter: 'blur(80px)', opacity: 0.5, zIndex: 0 }}></div>
 
           <div className="hover-lift" style={{ position: 'relative', zIndex: 2, backgroundColor: 'var(--color-surface)', padding: '1.5rem', borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-xl)', border: '1px solid var(--color-border)', width: '380px', transform: 'rotate(-2deg)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
@@ -79,7 +143,7 @@ export const LandingPage = ({ onNavigate }) => {
           </div>
 
           {/* Floating Elements */}
-          <div className="hover-lift" style={{ position: 'absolute', top: '10%', right: '5%', backgroundColor: 'var(--color-surface)', padding: '1rem 1.5rem', borderRadius: 'var(--radius-full)', boxShadow: 'var(--shadow-lg)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: '0.75rem', zIndex: 3, transform: 'rotate(5deg)' }}>
+          <div className="hover-lift animate-float" style={{ position: 'absolute', top: '10%', right: '5%', backgroundColor: 'var(--color-surface)', padding: '1rem 1.5rem', borderRadius: 'var(--radius-full)', boxShadow: 'var(--shadow-lg)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: '0.75rem', zIndex: 3 }}>
             <span style={{ fontSize: '1.5rem' }}>💰</span>
             <div>
               <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>Paiement sécurisé</div>
@@ -87,7 +151,7 @@ export const LandingPage = ({ onNavigate }) => {
             </div>
           </div>
 
-          <div className="hover-lift" style={{ position: 'absolute', bottom: '15%', left: '-5%', backgroundColor: 'var(--color-surface)', padding: '1rem 1.5rem', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: '0.75rem', zIndex: 3 }}>
+          <div className="hover-lift animate-float-delayed" style={{ position: 'absolute', bottom: '15%', left: '-5%', backgroundColor: 'var(--color-surface)', padding: '1rem 1.5rem', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: '0.75rem', zIndex: 3 }}>
             <span style={{ fontSize: '1.5rem' }}>🎯</span>
             <div>
               <div style={{ fontSize: '0.875rem', fontWeight: 800, color: 'var(--color-text-main)' }}>Mission accomplie !</div>
@@ -101,24 +165,24 @@ export const LandingPage = ({ onNavigate }) => {
       {/* 2. HOW IT WORKS */}
       <div style={{ backgroundColor: 'var(--color-surface)', padding: '6rem 4rem', borderTop: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: 'center' }}>
-          <h2 style={{ fontSize: '3rem', fontWeight: 900, color: 'var(--color-text-main)', marginBottom: '1rem', letterSpacing: '-1px' }}>Comment ça marche ?</h2>
-          <p style={{ fontSize: '1.125rem', color: 'var(--color-text-muted)', marginBottom: '4rem', maxWidth: '600px', margin: '0 auto 4rem auto' }}>Un processus simple et sécurisé pour connecter les clients aux meilleurs talents universitaires.</p>
+          <h2 style={{ fontSize: '3rem', fontWeight: 900, color: 'var(--color-text-main)', marginBottom: '1rem', letterSpacing: '-1px' }}>{t('how_it_works')}</h2>
+          <p style={{ fontSize: '1.125rem', color: 'var(--color-text-muted)', marginBottom: '4rem', maxWidth: '600px', margin: '0 auto 4rem auto' }}>{t('how_it_works_sub')}</p>
           
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4rem' }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
               <div style={{ width: '80px', height: '80px', backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', fontWeight: 900, marginBottom: '1.5rem' }}>1</div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-main)', marginBottom: '0.5rem' }}>Trouvez votre talent</h3>
-              <p style={{ color: 'var(--color-text-muted)', lineHeight: 1.5 }}>Parcourez les profils d'étudiants vérifiés et filtrés par compétences, avis et budget.</p>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-main)', marginBottom: '0.5rem' }}>{t('step1_title')}</h3>
+              <p style={{ color: 'var(--color-text-muted)', lineHeight: 1.5 }}>{t('step1_desc')}</p>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
               <div style={{ width: '80px', height: '80px', backgroundColor: '#eff6ff', color: '#2563eb', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', fontWeight: 900, marginBottom: '1.5rem' }}>2</div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-main)', marginBottom: '0.5rem' }}>Collaborez en direct</h3>
-              <p style={{ color: 'var(--color-text-muted)', lineHeight: 1.5 }}>Discutez des détails de votre projet via notre messagerie intégrée et validez les étapes.</p>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-main)', marginBottom: '0.5rem' }}>{t('step2_title')}</h3>
+              <p style={{ color: 'var(--color-text-muted)', lineHeight: 1.5 }}>{t('step2_desc')}</p>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
               <div style={{ width: '80px', height: '80px', backgroundColor: '#ecfdf5', color: '#10b981', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', fontWeight: 900, marginBottom: '1.5rem' }}>3</div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-main)', marginBottom: '0.5rem' }}>Paiement sécurisé</h3>
-              <p style={{ color: 'var(--color-text-muted)', lineHeight: 1.5 }}>Validez le travail final. Les fonds sont débloqués uniquement lorsque vous êtes 100% satisfait.</p>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-main)', marginBottom: '0.5rem' }}>{t('step3_title')}</h3>
+              <p style={{ color: 'var(--color-text-muted)', lineHeight: 1.5 }}>{t('step3_desc')}</p>
             </div>
           </div>
         </div>

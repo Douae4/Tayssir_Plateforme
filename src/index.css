@@ -2,9 +2,9 @@
 
 :root {
   /* Brand Colors */
-  --color-primary: #0ea5e9; /* Cyan / Sky Blue */
-  --color-primary-hover: #0284c7;
-  --color-primary-light: #e0f2fe;
+  --color-primary: #0BA5FF; /* TAYSSIR Blue */
+  --color-primary-hover: #008be5;
+  --color-primary-light: #e6f6ff;
   
   --color-secondary: #0f172a; /* Deep Navy */
   
@@ -137,4 +137,35 @@ input, select, textarea, button {
 .hover-lift:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-lg);
+}
+
+/* SaaS Micro-animations */
+@keyframes float {
+  0% { transform: translateY(0px) rotate(5deg); }
+  50% { transform: translateY(-8px) rotate(3deg); }
+  100% { transform: translateY(0px) rotate(5deg); }
+}
+
+@keyframes floatDelayed {
+  0% { transform: translateY(0px) rotate(-2deg); }
+  50% { transform: translateY(-8px) rotate(0deg); }
+  100% { transform: translateY(0px) rotate(-2deg); }
+}
+
+@keyframes pulseGlow {
+  0% { filter: blur(80px); opacity: 0.4; }
+  50% { filter: blur(100px); opacity: 0.6; }
+  100% { filter: blur(80px); opacity: 0.4; }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: floatDelayed 4.5s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 6s ease-in-out infinite;
 }

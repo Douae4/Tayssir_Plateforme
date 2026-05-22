@@ -25,6 +25,10 @@ return new class extends Migration {
             $table->text('bio')->nullable();
             $table->string('status')->default('active');
             $table->timestamp('email_verified_at')->nullable();
+            $table->date('date_of_birth')->nullable();
+            $table->string('company_name')->nullable();
+            $table->string('company_website')->nullable();
+            $table->string('city')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });
@@ -190,7 +194,7 @@ return new class extends Migration {
             $table->decimal('amount', 10, 2);
             $table->date('start_date');
             $table->date('delivery_date')->nullable();
-            $table->enum('status', ['active', 'completed', 'disputed', 'cancelled'])->default('active');
+            $table->enum('status', ['active', 'delivered', 'completed', 'disputed', 'cancelled'])->default('active');
             $table->timestamps();
         });
     }
