@@ -15,7 +15,15 @@ import {
   X,
   Globe,
   SlidersHorizontal,
-  ChevronRight
+  ChevronRight,
+  BarChart2,
+  Users,
+  Handshake,
+  Info,
+  UserCheck,
+  Star,
+  FileText,
+  Bell
 } from 'lucide-react';
 import { Linkedin, Github } from '../../components/ui/BrandIcons';
 import { useLanguage } from '../../context/LanguageContext';
@@ -33,14 +41,13 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
   const [contracts, setContracts] = useState([]);
   const [loading, setLoading] = useState(true);
   
-  // New systems for Posted Missions, Applicants review, and Candidates comparison
-  const [activeTab, setActiveTab] = useState('missions'); // 'missions' | 'contracts'
+  const [activeTab, setActiveTab] = useState('missions');
   const [postedMissions, setPostedMissions] = useState([]);
   const [loadingMissions, setLoadingMissions] = useState(false);
   const [selectedMission, setSelectedMission] = useState(null);
   const [applicants, setApplicants] = useState([]);
   const [loadingApplicants, setLoadingApplicants] = useState(false);
-  const [compareList, setCompareList] = useState([]); // up to 2 applicants
+  const [compareList, setCompareList] = useState([]);
   const [actioningApplicantId, setActioningApplicantId] = useState(null);
   const [reviewContract, setReviewContract] = useState(null);
   const [disputeContract, setDisputeContract] = useState(null);
@@ -113,7 +120,7 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
 
   const fetchApplicants = async (missionId) => {
     setLoadingApplicants(true);
-    setCompareList([]); // clear compare list on select
+    setCompareList([]);
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(`http://localhost:8000/api/missions/${missionId}/applications`, {
@@ -153,7 +160,6 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
       const data = await response.json();
       if (response.ok) {
         alert(action === 'accept' ? "Félicitations ! Recrutement réussi. Les fonds sont bloqués en séquestre et le contrat est activé." : "Candidature rejetée avec succès.");
-        // Refresh everything
         fetchContracts();
         fetchPostedMissions();
         syncProfile();
@@ -198,13 +204,11 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
     );
   }
 
-  // Dynamic calculations
   const activeProjectsCount = contracts.filter(c => ['active', 'delivered', 'disputed'].includes(c.status)).length;
   const pendingValidationCount = contracts.filter(c => c.status === 'delivered').length;
   const walletBalance = user?.wallet?.balance || 0;
   const monthlyExpenditures = contracts.filter(c => c.status === 'completed').reduce((sum, c) => sum + parseFloat(c.amount || 0), 0);
 
-  // Extract unique talents recruited from contracts
   const uniqueTalents = [];
   const seenTalentIds = new Set();
   contracts.forEach(c => {
@@ -242,10 +246,14 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
                 borderBottom: activeTab === 'missions' ? '3px solid #2563eb' : '3px solid transparent', 
                 cursor: 'pointer', 
                 marginBottom: '-1px',
-                transition: 'all 0.2s'
+                transition: 'all 0.2s',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem'
               }}
             >
-              💼 Mes Missions ({postedMissions.length})
+              <Briefcase size={16} />
+              Mes Missions ({postedMissions.length})
             </div>
             <div 
               onClick={() => setActiveTab('contracts')}
@@ -257,10 +265,14 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
                 borderBottom: activeTab === 'contracts' ? '3px solid #2563eb' : '3px solid transparent', 
                 cursor: 'pointer', 
                 marginBottom: '-1px',
-                transition: 'all 0.2s'
+                transition: 'all 0.2s',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem'
               }}
             >
-              🤝 Contrats & Projets ({contracts.length})
+              <Handshake size={16} />
+              Contrats & Projets ({contracts.length})
             </div>
           </div>
 
@@ -296,7 +308,6 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
                 postedMissions.map((m) => (
                   <div key={m.id} style={{ backgroundColor: 'var(--color-surface)', padding: '1.5rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     
-                    {/* Mission layout header */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                       <div style={{ flex: 1 }}>
                         <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--color-text-main)', margin: '0 0 0.5rem 0' }}>{m.title}</h3>
@@ -317,10 +328,10 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
                       </div>
                     </div>
 
-                    {/* Mission footer */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '1rem', marginTop: '0.5rem' }}>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-                        👥 {m.applications_count || 0} candidat(s) ont postulé
+                      <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <Users size={14} />
+                        {m.applications_count || 0} candidat(s) ont postulé
                       </div>
                       
                       {m.status === 'open' ? (
@@ -335,7 +346,10 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
                           Examiner les candidats
                         </Btn>
                       ) : (
-                        <span style={{ fontSize: '0.8rem', color: 'var(--color-text-light)', fontWeight: 700 }}>✓ Mission déjà attribuée</span>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--color-text-light)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <CheckCircle size={14} style={{ color: '#10b981' }} />
+                          Mission déjà attribuée
+                        </span>
                       )}
                     </div>
 
@@ -414,6 +428,7 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
                         <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '0 0 0.25rem 0', color: 'var(--color-text-main)' }}>Aperçu des Dépenses</h3>
                         <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', margin: 0 }}>Répartition budgétaire de vos contrats</p>
                       </div>
+                      <BarChart2 size={20} style={{ color: 'var(--color-text-light)' }} />
                     </div>
                     
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', paddingBottom: '1rem' }}>
@@ -478,16 +493,18 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
                               {c.can_review && (
                                 <button
                                   onClick={() => setReviewContract(c)}
-                                  style={{ padding: '0.4rem 0.85rem', backgroundColor: '#f59e0b', color: 'white', border: 'none', borderRadius: 'var(--radius-full)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+                                  style={{ padding: '0.4rem 0.85rem', backgroundColor: '#f59e0b', color: 'white', border: 'none', borderRadius: 'var(--radius-full)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
                                 >
+                                  <Star size={12} />
                                   Laisser un avis
                                 </button>
                               )}
                               {['active', 'delivered'].includes(c.status) && (
                                 <button
                                   onClick={() => setDisputeContract(c)}
-                                  style={{ padding: '0.4rem 0.85rem', backgroundColor: 'transparent', color: '#ef4444', border: '1px solid #ef4444', borderRadius: 'var(--radius-full)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+                                  style={{ padding: '0.4rem 0.85rem', backgroundColor: 'transparent', color: '#ef4444', border: '1px solid #ef4444', borderRadius: 'var(--radius-full)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
                                 >
+                                  <AlertCircle size={12} />
                                   Ouvrir une réclamation
                                 </button>
                               )}
@@ -508,12 +525,16 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
         <div style={{ width: '340px', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: '1.5rem', minWidth: '280px' }}>
           
           <button className="hover-lift" onClick={() => onNavigate('post')} style={{ width: '100%', padding: '1.25rem', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: 'var(--radius-lg)', fontSize: '1.125rem', fontWeight: 800, cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.2)' }}>
-            + Poster un nouveau projet
+            <Plus size={18} />
+            Poster un nouveau projet
           </button>
 
           {/* Recent Talents recruited */}
           <div style={{ backgroundColor: 'var(--color-surface)', padding: '1.5rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 1.5rem 0', color: 'var(--color-text-main)' }}>Talents Récents</h3>
+            <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 1.5rem 0', color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <UserCheck size={16} style={{ color: 'var(--color-primary)' }} />
+              Talents Récents
+            </h3>
             {uniqueTalents.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 {uniqueTalents.map((t) => (
@@ -548,7 +569,10 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
 
           {/* Notifications */}
           <div style={{ backgroundColor: 'var(--color-surface)', padding: '1.5rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 1.5rem 0', color: 'var(--color-text-main)' }}>Notifications</h3>
+            <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 1.5rem 0', color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Bell size={16} style={{ color: 'var(--color-primary)' }} />
+              Notifications
+            </h3>
             
             {contracts.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -595,7 +619,10 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
 
             {/* Header */}
             <div style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '1.25rem', marginTop: '1rem' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', marginBottom: '0.5rem' }}>Candidatures reçues</div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <FileText size={12} />
+                Candidatures reçues
+              </div>
               <h2 style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--color-text-main)', margin: '0 0 0.5rem 0' }}>{selectedMission.title}</h2>
               <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
                 Examinez, comparez les propositions et sélectionnez le meilleur profil étudiant.
@@ -607,7 +634,8 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
               <div style={{ backgroundColor: 'var(--color-primary-light)', padding: '1.25rem', borderRadius: 'var(--radius-lg)', border: '1.5px dashed #2563eb', animation: 'slide-down 0.2s' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
                   <span style={{ fontSize: '0.875rem', fontWeight: 800, color: '#2563eb', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    📊 Comparaison de Profils ({compareList.length}/2)
+                    <BarChart2 size={15} />
+                    Comparaison de Profils ({compareList.length}/2)
                   </span>
                   <button 
                     onClick={() => setCompareList([])}
@@ -647,8 +675,9 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
             {loadingApplicants ? (
               <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--color-text-light)' }}>Chargement des candidats...</div>
             ) : applicants.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '4rem 0', color: 'var(--color-text-muted)', border: '1px dashed var(--color-border)', borderRadius: 'var(--radius-lg)' }}>
-                ℹ️ Aucune candidature reçue pour le moment sur cette offre de mission.
+              <div style={{ textAlign: 'center', padding: '4rem 0', color: 'var(--color-text-muted)', border: '1px dashed var(--color-border)', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+                <Info size={24} style={{ color: 'var(--color-text-light)' }} />
+                Aucune candidature reçue pour le moment sur cette offre de mission.
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -683,7 +712,6 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
                             {s.school_name || 'Établissement académique'} • {s.city || 'Maroc'}
                           </div>
                           
-                          {/* Social profile URLs on candidate card */}
                           <div style={{ display: 'flex', gap: '10px', marginTop: '0.5rem', flexWrap: 'wrap' }}>
                             {s.linkedin_url && (
                               <a href={s.linkedin_url} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.7rem', color: '#0077b5', textDecoration: 'none', fontWeight: 700 }}>
@@ -746,7 +774,8 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
                           }}
                         >
                           <SlidersHorizontal size={12} />
-                          <span>{isCompared ? '✓ Comparé' : 'Comparer'}</span>
+                          <span>{isCompared ? 'Comparé' : 'Comparer'}</span>
+                          {isCompared && <CheckCircle size={12} />}
                         </button>
 
                         <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -760,8 +789,9 @@ export const ClientDashboard = ({ onNavigate, user, setUser }) => {
                           <button 
                             disabled={isActioning}
                             onClick={() => handleProcessApplication(app.id, 'accept')}
-                            style={{ backgroundColor: '#10b981', color: 'white', border: 'none', padding: '0.5rem 1.25rem', borderRadius: 'var(--radius-md)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', boxShadow: '0 2px 4px rgba(16, 185, 129, 0.15)' }}
+                            style={{ backgroundColor: '#10b981', color: 'white', border: 'none', padding: '0.5rem 1.25rem', borderRadius: 'var(--radius-md)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', boxShadow: '0 2px 4px rgba(16, 185, 129, 0.15)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
                           >
+                            <UserCheck size={13} />
                             Recruter & Escrow
                           </button>
                         </div>
