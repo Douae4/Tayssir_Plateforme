@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { normalizeUser } from './utils/media';
 import './index.css';
 
 // Layout & Global Components
 import { TopNavbar } from './components/layout/TopNavbar';
 import { DashboardLayout } from './pages/dashboard/DashboardLayout';
+import { useLanguage } from './context/LanguageContext';
 
 // Auth
 import { Register } from './pages/auth/Register';
@@ -20,11 +22,11 @@ import { ChatInterface } from './pages/ChatInterface';
 import { StudentDashboard } from './pages/dashboard/StudentDashboard';
 import { ClientDashboard } from './pages/dashboard/ClientDashboard';
 import { Settings } from './pages/dashboard/Settings';
-import { AdminDashboard } from './pages/dashboard/AdminDashboard';
 import { PostProject } from './pages/dashboard/PostProject';
 import { ServiceDetails } from './pages/dashboard/ServiceDetails';
 
 // Subpages
+import { AdminDashboard } from './pages/AdminDashboard';
 import { AdminUsers } from './pages/admin/AdminUsers';
 import { AdminVerifications } from './pages/admin/AdminVerifications';
 import { AdminLitiges } from './pages/admin/AdminLitiges';
@@ -33,17 +35,23 @@ import { NotificationsView } from './pages/NotificationsView';
 import { WalletView } from './pages/dashboard/WalletView';
 
 function App() {
+  const { locale, changeLanguage } = useLanguage();
   // Authenticated User State
   const [user, setUser] = useState(() => {
     const savedUser = localStorage.getItem('user');
-    return savedUser ? JSON.parse(savedUser) : null;
+    if (!savedUser || savedUser === 'undefined') return null;
+    try {
+      return normalizeUser(JSON.parse(savedUser));
+    } catch {
+      return null;
+    }
   });
 
   const [view, setView] = useState(() => {
     const savedUser = localStorage.getItem('user');
-    if (savedUser) {
+    if (savedUser && savedUser !== 'undefined') {
       const parsed = JSON.parse(savedUser);
-      if (parsed.role === 'admin') return 'settings';
+      if (parsed.role === 'admin') return 'admin-dashboard';
       if (parsed.role === 'client') return 'client-dashboard';
       if (parsed.role === 'student') {
         const isApproved = parsed.status === 'active' || 
@@ -63,6 +71,11 @@ function App() {
       setSelectedStudentId(payload);
     }
     setView(targetView);
+    localStorage.setItem('currentView', targetView);
+
+    // Sync URL routing prefix (/locale/view)
+    const currentLocale = localStorage.getItem('locale') || 'fr';
+    window.history.pushState(null, '', `/${currentLocale}/${targetView}`);
   };
 
   const toggleTheme = () => {
@@ -75,12 +88,40 @@ function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, []);
 
+  // Synchronize locale on mount
+  useEffect(() => {
+    const currentLocale = localStorage.getItem('locale');
+    if (currentLocale && currentLocale !== locale) {
+      changeLanguage(currentLocale);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      const match = path.match(/^\/(en|fr|ar)\/([a-zA-Z0-9_-]+)/);
+      if (match) {
+        const urlLocale = match[1];
+        const urlView = match[2];
+        if (urlLocale !== locale) {
+          changeLanguage(urlLocale);
+        }
+        setView(urlView);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [locale]);
+
   const handleAuthSuccess = (authenticatedUser) => {
-    setUser(authenticatedUser);
+    const normalized = normalizeUser(authenticatedUser);
+    setUser(normalized);
+    localStorage.setItem('user', JSON.stringify(normalized));
     
     // Dynamic routing depending on role
     if (authenticatedUser.role === 'admin') {
-      setView('settings');
+      setView('admin-dashboard');
       return;
     }
     
@@ -105,8 +146,10 @@ function App() {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    localStorage.removeItem('currentView');
     setUser(null);
     setView('landing');
+    window.history.pushState(null, '', '/');
   };
 
   const renderView = () => {
@@ -117,7 +160,15 @@ function App() {
       case 'service': return <Marketplace onNavigate={handleNavigate} />; // Reusing Marketplace for "trouver un service"
       case 'freelancers': return <BrowseFreelancers onNavigate={handleNavigate} user={user} setActiveConversationId={setActiveConversationId} />;
       case 'service-detail': return <ServiceDetails onNavigate={handleNavigate} />;
-      case 'student-profile': return <StudentProfile onNavigate={handleNavigate} user={user} profileId={selectedStudentId} setActiveConversationId={setActiveConversationId} isOwnProfile={false} />;
+      case 'student-profile':
+        if (user?.role === 'admin') {
+          return (
+            <DashboardLayout activeMenu="admin-verifications" onNavigate={handleNavigate} role="admin">
+              <StudentProfile onNavigate={handleNavigate} user={user} profileId={selectedStudentId} setActiveConversationId={setActiveConversationId} isOwnProfile={false} />
+            </DashboardLayout>
+          );
+        }
+        return <StudentProfile onNavigate={handleNavigate} user={user} profileId={selectedStudentId} setActiveConversationId={setActiveConversationId} isOwnProfile={false} />;
       case 'profile': return <StudentProfile onNavigate={handleNavigate} user={user} setActiveConversationId={setActiveConversationId} isOwnProfile={true} />;
       
       // Auth Views
@@ -135,17 +186,17 @@ function App() {
       // Dashboards
       case 'dashboard': return <StudentDashboard onNavigate={handleNavigate} user={user} setUser={setUser} />;
       case 'client-dashboard': return <ClientDashboard onNavigate={handleNavigate} user={user} setUser={setUser} />;
-      case 'admin-dashboard': 
-        if (user?.role !== 'admin') return <LandingPage onNavigate={handleNavigate} />;
-        return <Settings onNavigate={handleNavigate} user={user} setUser={setUser} />;
       
       // Admin Panel Subpages
+      case 'admin-dashboard':
+        if (user?.role !== 'admin') return <LandingPage onNavigate={handleNavigate} />;
+        return <AdminDashboard onNavigate={handleNavigate} />;
       case 'admin-verifications': 
         if (user?.role !== 'admin') return <LandingPage onNavigate={handleNavigate} />;
-        return <DashboardLayout activeMenu="admin-verifications" onNavigate={handleNavigate} role="admin"><AdminVerifications /></DashboardLayout>;
+        return <DashboardLayout activeMenu="admin-verifications" onNavigate={handleNavigate} role="admin"><AdminVerifications onNavigate={handleNavigate} /></DashboardLayout>;
       case 'admin-users': 
         if (user?.role !== 'admin') return <LandingPage onNavigate={handleNavigate} />;
-        return <DashboardLayout activeMenu="admin-users" onNavigate={handleNavigate} role="admin"><AdminUsers /></DashboardLayout>;
+        return <DashboardLayout activeMenu="admin-users" onNavigate={handleNavigate} role="admin"><AdminUsers onNavigate={handleNavigate} /></DashboardLayout>;
       case 'admin-litiges': 
         if (user?.role !== 'admin') return <LandingPage onNavigate={handleNavigate} />;
         return <DashboardLayout activeMenu="admin-litiges" onNavigate={handleNavigate} role="admin"><AdminLitiges /></DashboardLayout>;
@@ -175,9 +226,8 @@ function App() {
     }
   };
 
-  // Auth/Verification pages have their own layout (split screen without top navbar), and hide only on admin-specific pages
-  const hideNavbar = ['register', 'verification', 'login'].includes(view) || 
-    (user?.role === 'admin' && (view === 'settings' || view.startsWith('admin-')));
+  // Auth/Verification pages have their own layout (split screen without top navbar), and hide globally for all admin layouts
+  const hideNavbar = ['register', 'verification', 'login'].includes(view) || user?.role === 'admin';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: 'var(--color-bg)' }}>
@@ -191,7 +241,7 @@ function App() {
         />
       )}
       
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }} key={view} className="page-enter">
         {renderView()}
       </main>
     </div>

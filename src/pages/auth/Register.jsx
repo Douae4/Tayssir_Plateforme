@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { AuthLayout } from './AuthLayout';
 import { useLanguage } from '../../context/LanguageContext';
+import { Mail, Lock, Globe, Briefcase } from 'lucide-react';
+import { normalizeUser } from '../../utils/media';
 
 export const Register = ({ onNext, onNavigate, initialMode }) => {
   const { t } = useLanguage();
@@ -21,6 +23,12 @@ export const Register = ({ onNext, onNavigate, initialMode }) => {
   const [password, setPassword] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [companyWebsite, setCompanyWebsite] = useState('');
+  
+  // Forgot password flow states
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -131,14 +139,15 @@ export const Register = ({ onNext, onNavigate, initialMode }) => {
       }
 
       // Success
+      const userData = normalizeUser(data.user);
       localStorage.setItem('token', data.access_token);
-      localStorage.setItem('user', JSON.stringify(data.user));
+      localStorage.setItem('user', JSON.stringify(userData));
       
       setSuccess(mode === 'register' ? 'Compte créé avec succès !' : 'Connexion réussie !');
       
       setTimeout(() => {
         setLoading(false);
-        onNext(data.user);
+        onNext(userData);
       }, 1000);
 
     } catch (err) {
@@ -177,6 +186,327 @@ export const Register = ({ onNext, onNavigate, initialMode }) => {
       }, 800);
     }, 1000);
   };
+
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    if (!forgotEmail.trim()) {
+      setError("Veuillez saisir votre adresse e-mail.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const response = await fetch('http://localhost:8000/api/forgot-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ email: forgotEmail })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Une erreur est survenue.');
+      }
+      setSuccess("Un e-mail de réinitialisation contenant un code sécurisé à 6 chiffres a été simulé et enregistré dans les journaux système.");
+      setMode('verify_code');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyCodeSubmit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    if (!resetToken.trim()) {
+      setError("Veuillez saisir le code de vérification.");
+      return;
+    }
+    if (resetToken.length !== 6) {
+      setError("Le code doit contenir exactement 6 chiffres.");
+      return;
+    }
+    // Proceed to set the new password
+    setMode('reset');
+  };
+
+  const handleResetSubmit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    if (newPassword.length < 8) {
+      setError("Le mot de passe doit contenir au moins 8 caractères.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError("Les mots de passe ne correspondent pas.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const response = await fetch('http://localhost:8000/api/reset-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          email: forgotEmail,
+          token: resetToken,
+          password: newPassword,
+          password_confirmation: confirmPassword
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Une erreur est survenue.');
+      }
+      setSuccess("Votre mot de passe a été réinitialisé avec succès ! Vous pouvez maintenant vous connecter.");
+      setMode('login');
+      // Clear wizard states
+      setForgotEmail('');
+      setResetToken('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (mode === 'forgot' || mode === 'verify_code' || mode === 'reset') {
+    return (
+      <AuthLayout imageContent={imageContent} onNavigate={onNavigate}>
+        <div className="animate-fade-in">
+          
+          {/* Error and Success banners */}
+          {error && (
+            <div style={{ backgroundColor: '#fff5f5', color: '#e53e3e', padding: '0.875rem 1rem', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem', fontSize: '0.85rem', border: '1px solid #fed7d7', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span>⚠️</span> {error}
+            </div>
+          )}
+
+          {success && (
+            <div style={{ backgroundColor: '#f0fdf4', color: '#166534', padding: '0.875rem 1rem', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem', fontSize: '0.85rem', border: '1px solid #dcfce7', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span>✓</span> {success}
+            </div>
+          )}
+
+          {/* Mode: Forgot Password */}
+          {mode === 'forgot' && (
+            <>
+              <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--color-text-main)' }}>
+                Mot de passe oublié
+              </h2>
+              <p style={{ color: 'var(--color-text-muted)', marginBottom: '2rem', fontSize: '0.875rem' }}>
+                Saisissez votre adresse e-mail et nous vous enverrons un code de réinitialisation sécurisé.
+              </p>
+
+              <form style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }} onSubmit={handleForgotSubmit}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.375rem', color: 'var(--color-text-main)' }}>
+                    Adresse e-mail *
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input 
+                      type="email" 
+                      placeholder="contact@tayssir.ma" 
+                      style={{...inputStyle, paddingRight: '2.5rem'}} 
+                      value={forgotEmail}
+                      onChange={e => setForgotEmail(e.target.value)}
+                      required 
+                    />
+                    <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-light)', display: 'flex' }}><Mail size={18} /></span>
+                  </div>
+                </div>
+
+                <button 
+                  type="submit" 
+                  className="hover-lift" 
+                  disabled={loading}
+                  style={{ 
+                    width: '100%', 
+                    padding: '0.875rem', 
+                    backgroundColor: loading ? 'var(--color-text-light)' : 'var(--color-primary)', 
+                    color: 'white', 
+                    border: 'none', 
+                    borderRadius: 'var(--radius-md)', 
+                    fontWeight: 700, 
+                    fontSize: '0.95rem', 
+                    cursor: loading ? 'not-allowed' : 'pointer', 
+                    marginTop: '0.5rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem',
+                    transition: 'all 0.2s',
+                    boxShadow: loading ? 'none' : '0 4px 14px rgba(11, 165, 255, 0.2)'
+                  }}
+                >
+                  {loading ? 'Envoi en cours...' : 'Envoyer le code de vérification'}
+                </button>
+              </form>
+
+              <p style={{ textAlign: 'center', fontSize: '0.875rem', color: 'var(--color-text-muted)', marginTop: '2rem' }}>
+                <span 
+                  onClick={() => { setMode('login'); setError(null); setSuccess(null); }} 
+                  style={{ fontWeight: 700, color: 'var(--color-primary)', cursor: 'pointer' }}
+                >
+                  Retour à la connexion
+                </span>
+              </p>
+            </>
+          )}
+
+          {/* Mode: Verify Code */}
+          {mode === 'verify_code' && (
+            <>
+              <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--color-text-main)' }}>
+                Vérification du code
+              </h2>
+              <p style={{ color: 'var(--color-text-muted)', marginBottom: '2rem', fontSize: '0.875rem' }}>
+                Un code de validation sécurisé a été généré et enregistré dans les journaux système de TAYSSIR. Saisissez ce code pour continuer.
+              </p>
+
+              <form style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }} onSubmit={handleVerifyCodeSubmit}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.375rem', color: 'var(--color-text-main)' }}>
+                    Code sécurisé à 6 chiffres *
+                  </label>
+                  <input 
+                    type="text" 
+                    placeholder="123456" 
+                    maxLength={6}
+                    style={{ ...inputStyle, letterSpacing: '8px', textAlign: 'center', fontSize: '1.5rem', fontWeight: 'bold' }} 
+                    value={resetToken}
+                    onChange={e => setResetToken(e.target.value.replace(/\D/g, ''))}
+                    required 
+                  />
+                </div>
+
+                <button 
+                  type="submit" 
+                  className="hover-lift" 
+                  style={{ 
+                    width: '100%', 
+                    padding: '0.875rem', 
+                    backgroundColor: 'var(--color-primary)', 
+                    color: 'white', 
+                    border: 'none', 
+                    borderRadius: 'var(--radius-md)', 
+                    fontWeight: 700, 
+                    fontSize: '0.95rem', 
+                    cursor: 'pointer', 
+                    marginTop: '0.5rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem',
+                    transition: 'all 0.2s',
+                    boxShadow: '0 4px 14px rgba(11, 165, 255, 0.2)'
+                  }}
+                >
+                  Valider le code
+                </button>
+              </form>
+
+              <p style={{ textAlign: 'center', fontSize: '0.875rem', color: 'var(--color-text-muted)', marginTop: '2rem' }}>
+                <span 
+                  onClick={() => { setMode('forgot'); setError(null); setSuccess(null); }} 
+                  style={{ fontWeight: 700, color: 'var(--color-primary)', cursor: 'pointer' }}
+                >
+                  Renvoyer le code
+                </span>
+              </p>
+            </>
+          )}
+
+          {/* Mode: Reset Password */}
+          {mode === 'reset' && (
+            <>
+              <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--color-text-main)' }}>
+                Définir le nouveau mot de passe
+              </h2>
+              <p style={{ color: 'var(--color-text-muted)', marginBottom: '2rem', fontSize: '0.875rem' }}>
+                Veuillez saisir votre nouveau mot de passe.
+              </p>
+
+              <form style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }} onSubmit={handleResetSubmit}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.375rem', color: 'var(--color-text-main)' }}>
+                    Nouveau mot de passe *
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input 
+                      type="password" 
+                      placeholder="••••••••" 
+                      style={{...inputStyle, paddingRight: '2.5rem'}} 
+                      value={newPassword}
+                      onChange={e => setNewPassword(e.target.value)}
+                      required 
+                    />
+                    <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-light)', display: 'flex' }}><Lock size={18} /></span>
+                  </div>
+                  <p style={{ fontSize: '0.75rem', color: 'var(--color-text-light)', marginTop: '0.25rem' }}>
+                    8 caractères minimum requis.
+                  </p>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.375rem', color: 'var(--color-text-main)' }}>
+                    Confirmer le nouveau mot de passe *
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input 
+                      type="password" 
+                      placeholder="••••••••" 
+                      style={{...inputStyle, paddingRight: '2.5rem'}} 
+                      value={confirmPassword}
+                      onChange={e => setConfirmPassword(e.target.value)}
+                      required 
+                    />
+                    <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-light)', display: 'flex' }}><Lock size={18} /></span>
+                  </div>
+                </div>
+
+                <button 
+                  type="submit" 
+                  className="hover-lift" 
+                  disabled={loading}
+                  style={{ 
+                    width: '100%', 
+                    padding: '0.875rem', 
+                    backgroundColor: loading ? 'var(--color-text-light)' : 'var(--color-primary)', 
+                    color: 'white', 
+                    border: 'none', 
+                    borderRadius: 'var(--radius-md)', 
+                    fontWeight: 700, 
+                    fontSize: '0.95rem', 
+                    cursor: loading ? 'not-allowed' : 'pointer', 
+                    marginTop: '0.5rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem',
+                    transition: 'all 0.2s',
+                    boxShadow: loading ? 'none' : '0 4px 14px rgba(11, 165, 255, 0.2)'
+                  }}
+                >
+                  {loading ? 'Réinitialisation...' : 'Valider le nouveau mot de passe'}
+                </button>
+              </form>
+            </>
+          )}
+
+        </div>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout imageContent={imageContent} onNavigate={onNavigate}>
@@ -327,12 +657,12 @@ export const Register = ({ onNext, onNavigate, initialMode }) => {
               <input 
                 type="email" 
                 placeholder={role === 'student' && mode === 'register' ? "prenom.nom@ecole.ma" : "contact@entreprise.com"} 
-                style={inputStyle} 
+                style={{...inputStyle, paddingRight: '2.5rem'}} 
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required 
               />
-              <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-light)' }}>✉️</span>
+              <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-light)', display: 'flex' }}><Mail size={18} /></span>
             </div>
             {mode === 'register' && role === 'student' && (
               <p style={{ fontSize: '0.75rem', color: 'var(--color-text-light)', marginTop: '0.25rem' }}>
@@ -374,19 +704,19 @@ export const Register = ({ onNext, onNavigate, initialMode }) => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.375rem' }}>
               <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-main)' }}>Mot de passe *</label>
               {mode === 'login' && (
-                <a href="#" onClick={(e) => { e.preventDefault(); alert("Fonctionnalité de récupération de mot de passe en cours."); }} style={{ fontSize: '0.75rem', color: 'var(--color-primary)', fontWeight: 600 }}>Oublié ?</a>
+                <a href="#" onClick={(e) => { e.preventDefault(); setMode('forgot'); setError(null); setSuccess(null); }} style={{ fontSize: '0.75rem', color: 'var(--color-primary)', fontWeight: 600 }}>Oublié ?</a>
               )}
             </div>
             <div style={{ position: 'relative' }}>
               <input 
                 type="password" 
                 placeholder="••••••••" 
-                style={inputStyle} 
+                style={{...inputStyle, paddingRight: '2.5rem'}} 
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required 
               />
-              <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-light)' }}>🔒</span>
+              <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-light)', display: 'flex' }}><Lock size={18} /></span>
             </div>
             {mode === 'register' && (
               <p style={{ fontSize: '0.75rem', color: 'var(--color-text-light)', marginTop: '0.25rem' }}>
@@ -436,7 +766,7 @@ export const Register = ({ onNext, onNavigate, initialMode }) => {
             className="hover-lift" 
             style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.75rem', backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer', color: 'var(--color-text-main)', transition: 'all 0.15s' }}
           >
-            <span style={{ fontSize: '1.1rem', marginRight: '4px' }}>🌐</span> Google
+            <span style={{ display: 'flex', alignItems: 'center', marginRight: '4px' }}><Globe size={18} /></span> Google
           </button>
           <button 
             type="button" 
@@ -445,7 +775,7 @@ export const Register = ({ onNext, onNavigate, initialMode }) => {
             className="hover-lift" 
             style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.75rem', backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer', color: 'var(--color-text-main)', transition: 'all 0.15s' }}
           >
-            <span style={{ color: '#0077b5', fontSize: '1.1rem', marginRight: '4px' }}>💼</span> LinkedIn
+            <span style={{ color: '#0077b5', display: 'flex', alignItems: 'center', marginRight: '4px' }}><Briefcase size={18} /></span> LinkedIn
           </button>
         </div>
 

@@ -108,22 +108,49 @@ class ContractController extends Controller
         $this->authorize('dispute', $contract);
 
         $validated = $request->validate([
-            'reason' => 'required|string|min:10|max:1000'
+            'category' => 'required|in:non_delivery,poor_quality,no_communication,other',
+            'description' => 'required|string|min:10|max:2000',
+            'attachments' => 'nullable|array|max:5',
+            'attachments.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx|max:5120',
         ]);
 
         try {
             $dispute = DB::transaction(function () use ($contract, $request, $validated) {
                 $contract->update(['status' => 'disputed']);
 
+                $attachmentPaths = [];
+                if ($request->hasFile('attachments')) {
+                    foreach ($request->file('attachments') as $file) {
+                        $attachmentPaths[] = $file->store('disputes/attachments', 'public');
+                    }
+                }
+
+                $categoryLabels = [
+                    'non_delivery' => 'Non-livraison',
+                    'poor_quality' => 'Mauvaise qualité',
+                    'no_communication' => 'Non-communication',
+                    'other' => 'Autre',
+                ];
+
                 $dispute = Dispute::create([
                     'contract_id' => $contract->id,
                     'opened_by' => $request->user()->id,
-                    'reason' => $validated['reason'],
+                    'category' => $validated['category'],
+                    'reason' => ($categoryLabels[$validated['category']] ?? $validated['category']) . ' — ' . $validated['description'],
+                    'attachments' => $attachmentPaths,
                     'status' => 'open'
                 ]);
 
                 return $dispute;
             });
+
+            $contract->load('mission');
+            $opener = $request->user();
+            \App\Services\AdminNotificationService::disputeOpened(
+                $contract->mission?->title ?? 'Mission',
+                trim("{$opener->first_name} {$opener->last_name}"),
+                $dispute->id
+            );
 
             return response()->json([
                 'message' => 'Dispute opened successfully. An admin will review it shortly.',

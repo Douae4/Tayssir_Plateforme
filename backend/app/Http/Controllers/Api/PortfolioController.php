@@ -16,9 +16,9 @@ class PortfolioController extends Controller
     {
         $user = $request->user();
 
-        // Only verified/active students can add portfolios
-        if ($user->role === 'student' && $user->status !== 'active') {
-            return response()->json(['message' => 'Only approved students can add portfolio items.'], 403);
+        // Only verified/pending/rejected students can add portfolios (allow all registered students)
+        if ($user->role === 'student' && !in_array($user->status, ['active', 'pending', 'rejected'])) {
+            return response()->json(['message' => 'Only registered student accounts can add portfolio items.'], 403);
         }
 
         $validated = $request->validate([

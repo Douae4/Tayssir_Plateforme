@@ -202,7 +202,7 @@ const NAV_ITEMS = {
   client: [
     { key:"dashboard", label:"Tableau de Bord", icon:"⊞" },
     { key:"my-missions", label:"Mes Missions", icon:"📁" },
-    { key:"browse", label:"Trouver un Freelancer", icon:"🔍" },
+    { key:"profile", label:"Mon Profil", icon:"👤" },
     { key:"messages", label:"Messages", icon:"💬" },
     { key:"notifications", label:"Notifications", icon:"🔔" },
     { key:"settings", label:"Paramètres", icon:"⚙️" },
@@ -217,7 +217,7 @@ const NAV_ITEMS = {
   ],
 };
 
-const Sidebar = ({ role, active, onNav, onLogout }) => {
+const Sidebar = ({ role, active, onNav, onLogout, unreadCount = 0 }) => {
   const items = NAV_ITEMS[role] || [];
   const roleLabel = { freelancer: "Freelancer", client: "Client", admin: "Administrateur" }[role];
   const roleColor = { freelancer: C.blueBright, client: C.gold, admin: C.red }[role];
@@ -245,7 +245,7 @@ const Sidebar = ({ role, active, onNav, onLogout }) => {
               style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 10, cursor: "pointer", marginBottom: 2, background: isActive ? "rgba(37,99,235,0.25)" : "transparent", color: isActive ? C.white : "rgba(255,255,255,0.55)", fontWeight: isActive ? 700 : 400, fontSize: 13, transition: "all 0.15s", borderLeft: isActive ? `3px solid ${C.blueBright}` : "3px solid transparent" }}>
               <span style={{ fontSize: 15 }}>{item.icon}</span>
               {item.label}
-              {item.key === "notifications" && <span style={{ marginLeft: "auto", background: C.red, color: "#fff", borderRadius: 10, fontSize: 9, padding: "1px 6px", fontWeight: 800 }}>2</span>}
+              {item.key === "notifications" && unreadCount > 0 && <span style={{ marginLeft: "auto", background: C.red, color: "#fff", borderRadius: 10, fontSize: 9, padding: "1px 6px", fontWeight: 800 }}>{unreadCount}</span>}
             </div>
           );
         })}
@@ -262,16 +262,16 @@ const Sidebar = ({ role, active, onNav, onLogout }) => {
 };
 
 // ─── TOP BAR ──────────────────────────────────────────────────────────────────
-const TopBar = ({ title, userName, onNotif }) => (
+const TopBar = ({ title, userName, avatarSrc, onNotif, unreadCount = 0 }) => (
   <div style={{ background: C.white, borderBottom: `1px solid ${C.grey100}`, padding: "14px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 10 }}>
     <h2 style={{ fontSize: 17, fontWeight: 800, color: C.navy, margin: 0 }}>{title}</h2>
     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
       <div style={{ position: "relative", cursor: "pointer" }} onClick={onNotif}>
         <span style={{ fontSize: 18 }}>🔔</span>
-        <span style={{ position: "absolute", top: -3, right: -3, background: C.red, color: "#fff", borderRadius: "50%", width: 14, height: 14, fontSize: 8, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>2</span>
+        {unreadCount > 0 && <span style={{ position: "absolute", top: -3, right: -3, background: C.red, color: "#fff", borderRadius: "50%", width: 14, height: 14, fontSize: 8, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{unreadCount}</span>}
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <Avatar initials={userName?.split(" ").map(w => w[0]).join("").slice(0,2)} size={32} bg={C.blueBright}/>
+        {avatarSrc ? <img src={avatarSrc} style={{width: 32, height: 32, borderRadius: "50%", objectFit: "cover"}} alt={userName} /> : <Avatar initials={userName?.split(" ").map(w => w[0]).join("").slice(0,2)} size={32} bg={C.blueBright}/>}
         <span style={{ fontSize: 13, fontWeight: 700, color: C.navy }}>{userName}</span>
       </div>
     </div>
@@ -624,15 +624,35 @@ const ClientDashboard = () => (
 );
 
 // ─── MISSIONS VIEW ─────────────────────────────────────────────────────────────
-const MissionsView = ({ mode="browse" }) => {
+const MissionsView = ({ mode="browse", missionsList = MISSIONS, onAddMission }) => {
   const [search, setSearch] = useState("");
   const [cat, setCat] = useState("Toutes");
   const [showModal, setShowModal] = useState(false);
+  const [newMission, setNewMission] = useState({ title: "", desc: "", budget: "", deadline: "", category: CATEGORIES[0] });
 
-  const filtered = MISSIONS.filter(m =>
+  const filtered = missionsList.filter(m =>
     (cat === "Toutes" || m.category === cat) &&
     m.title.toLowerCase().includes(search.toLowerCase())
   );
+
+  const handlePublish = () => {
+    if (onAddMission) {
+      onAddMission({
+        id: Date.now(),
+        title: newMission.title || "Nouvelle Mission",
+        desc: newMission.desc || "Description non fournie.",
+        budget: newMission.budget || "À définir",
+        deadline: newMission.deadline || "Flexible",
+        category: newMission.category,
+        client: "Ahmed El Mansouri",
+        status: "Ouvert",
+        applications: 0,
+        posted: "À l'instant"
+      });
+    }
+    setShowModal(false);
+    setNewMission({ title: "", desc: "", budget: "", deadline: "", category: CATEGORIES[0] });
+  };
 
   return (
     <div>
@@ -644,17 +664,17 @@ const MissionsView = ({ mode="browse" }) => {
               <span onClick={() => setShowModal(false)} style={{ cursor:"pointer", fontSize:20, color:C.grey300 }}>×</span>
             </div>
             <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
-              <Input label="Titre de la mission" placeholder="Ex: Créer un logo pour ma startup"/>
+              <Input label="Titre de la mission" placeholder="Ex: Créer un logo pour ma startup" value={newMission.title} onChange={e => setNewMission({...newMission, title: e.target.value})}/>
               <div style={{ display:"flex", flexDirection:"column", gap:5 }}>
                 <label style={{ fontSize:12, fontWeight:700, color:C.grey700 }}>Description</label>
-                <textarea placeholder="Décrivez votre mission en détail..." rows={4} style={{ border:`1.5px solid ${C.grey100}`, borderRadius:8, padding:"9px 12px", fontSize:13, color:C.navy, background:C.offwhite, outline:"none", fontFamily:"inherit", resize:"vertical" }}/>
+                <textarea placeholder="Décrivez votre mission en détail..." rows={4} style={{ border:`1.5px solid ${C.grey100}`, borderRadius:8, padding:"9px 12px", fontSize:13, color:C.navy, background:C.offwhite, outline:"none", fontFamily:"inherit", resize:"vertical" }} value={newMission.desc} onChange={e => setNewMission({...newMission, desc: e.target.value})}/>
               </div>
-              <Select label="Catégorie" options={CATEGORIES} value={cat} onChange={e => setCat(e.target.value)}/>
+              <Select label="Catégorie" options={CATEGORIES} value={newMission.category} onChange={e => setNewMission({...newMission, category: e.target.value})}/>
               <div style={{ display:"flex", gap:12 }}>
-                <Input label="Budget (DH)" placeholder="Ex: 500 - 1000 DH" style={{ flex:1 }}/>
-                <Input label="Délai" placeholder="Ex: 7 jours" style={{ flex:1 }}/>
+                <Input label="Budget (DH)" placeholder="Ex: 500 - 1000 DH" style={{ flex:1 }} value={newMission.budget} onChange={e => setNewMission({...newMission, budget: e.target.value})}/>
+                <Input label="Délai" placeholder="Ex: 7 jours" style={{ flex:1 }} value={newMission.deadline} onChange={e => setNewMission({...newMission, deadline: e.target.value})}/>
               </div>
-              <Btn variant="primary" onClick={() => setShowModal(false)} style={{ marginTop:4 }}>Publier la mission →</Btn>
+              <Btn variant="primary" onClick={handlePublish} style={{ marginTop:4 }}>Publier la mission →</Btn>
             </div>
           </Card>
         </div>
@@ -813,15 +833,24 @@ const BrowseFreelancers = () => {
 };
 
 // ─── MESSAGING ─────────────────────────────────────────────────────────────────
-const MessagingView = () => {
-  const [active, setActive] = useState(MESSAGES[0]);
+const MessagingView = ({ messagesList = MESSAGES, onSendMessage }) => {
+  const [active, setActive] = useState(messagesList[0]);
   const [msg, setMsg] = useState("");
-  const [threads, setThreads] = useState(MESSAGES);
+  const [threads, setThreads] = useState(messagesList);
+
+  useEffect(() => {
+    setThreads(messagesList);
+    setActive(prev => messagesList.find(m => m.id === prev.id) || messagesList[0]);
+  }, [messagesList]);
 
   const send = () => {
     if (!msg.trim()) return;
-    setThreads(prev => prev.map(t => t.id === active.id ? { ...t, thread: [...t.thread, { side:"me", text:msg, time:"Maintenant" }] } : t));
-    setActive(prev => ({ ...prev, thread: [...prev.thread, { side:"me", text:msg, time:"Maintenant" }] }));
+    if (onSendMessage) {
+      onSendMessage(active.id, msg);
+    } else {
+      setThreads(prev => prev.map(t => t.id === active.id ? { ...t, thread: [...t.thread, { side:"me", text:msg, time:"Maintenant" }] } : t));
+      setActive(prev => ({ ...prev, thread: [...prev.thread, { side:"me", text:msg, time:"Maintenant" }] }));
+    }
     setMsg("");
   };
 
@@ -888,11 +917,11 @@ const MessagingView = () => {
 };
 
 // ─── NOTIFICATIONS VIEW ────────────────────────────────────────────────────────
-const NotificationsView = () => (
+const NotificationsView = ({ notificationsList = NOTIFICATIONS }) => (
   <Card>
     <SectionHeader title="Centre de notifications"/>
     <div style={{ display:"flex", flexDirection:"column", gap:0 }}>
-      {NOTIFICATIONS.map((n,i) => (
+      {notificationsList.map((n,i) => (
         <div key={n.id} style={{ display:"flex", gap:14, padding:"14px 0", borderBottom: i<NOTIFICATIONS.length-1 ? `1px solid ${C.grey50}` : "none", background: n.read ? "transparent" : C.blueLight, borderRadius:8, paddingLeft: n.read ? 0 : 10 }}>
           <span style={{ fontSize:22, flexShrink:0 }}>{n.icon}</span>
           <div style={{ flex:1 }}>
@@ -993,6 +1022,67 @@ const FreelancerProfile = () => {
   );
 };
 
+// ─── CLIENT PROFILE ──────────────────────────────────────────────────────────────
+const ClientProfile = ({ profile, onUpdateAvatar }) => {
+  const [editing, setEditing] = useState(false);
+  const handleImageChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      const url = URL.createObjectURL(e.target.files[0]);
+      onUpdateAvatar(url);
+    }
+  };
+  return (
+    <div style={{ display:"flex", gap:20 }}>
+      <div style={{ flex:2, display:"flex", flexDirection:"column", gap:14 }}>
+        <Card>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:16 }}>
+            <div style={{ display:"flex", gap:14, alignItems:"flex-start" }}>
+              <div style={{ position: "relative" }}>
+                {profile?.avatarSrc ? 
+                  <img src={profile.avatarSrc} style={{width: 60, height: 60, borderRadius: "50%", objectFit: "cover"}} /> :
+                  <Avatar initials={profile?.name?.split(" ").map(w=>w[0]).join("").substring(0,2) || "C"} size={60} bg={C.blueBright} fontSize={20}/>
+                }
+                {editing && <input type="file" onChange={handleImageChange} style={{position:"absolute", inset:0, opacity:0, cursor:"pointer"}} accept="image/*" />}
+                {editing && <div style={{position:"absolute", bottom:0, right:0, background:C.navy, color:"#fff", borderRadius:"50%", width:20, height:20, display:"flex", alignItems:"center", justifyContent:"center", fontSize:10, pointerEvents:"none"}}>+</div>}
+              </div>
+              <div>
+                <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:4 }}>
+                  <span style={{ fontSize:18, fontWeight:800, color:C.navy }}>{profile?.name}</span>
+                </div>
+                <div style={{ fontSize:12, color:C.grey300 }}>{profile?.city} · Client Partenaire TAYSSIR</div>
+              </div>
+            </div>
+            <Btn variant={editing?"primary":"secondary"} small onClick={() => setEditing(!editing)}>{editing ? "Sauvegarder ✓" : "Modifier le profil"}</Btn>
+          </div>
+          {editing ? (
+            <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+              <Input label="Nom de l'entreprise ou Nom complet" placeholder="Ahmed El Mansouri"/>
+              <Input label="Ville" placeholder="Casablanca"/>
+              <div style={{ display:"flex", flexDirection:"column", gap:5 }}>
+                <label style={{ fontSize:12, fontWeight:700, color:C.grey700 }}>Description de l'entreprise</label>
+                <textarea rows={3} style={{ border:`1.5px solid ${C.grey100}`, borderRadius:8, padding:"9px 12px", fontSize:13, color:C.navy, background:C.offwhite, outline:"none", fontFamily:"inherit", resize:"vertical" }} defaultValue="Entrepreneur à la recherche de talents universitaires."/>
+              </div>
+            </div>
+          ) : (
+            <p style={{ fontSize:13, color:C.grey700, lineHeight:1.7, margin:0 }}>Entrepreneur à la recherche de talents universitaires.</p>
+          )}
+        </Card>
+      </div>
+      <div style={{ flex:1, display:"flex", flexDirection:"column", gap:14 }}>
+        <Card>
+          <SectionHeader title="Statistiques Client"/>
+          {[["Missions publiées","4"],["Freelancers engagés","3"],["Avis laissés","3"]].map(([l,v]) => (
+            <div key={l} style={{ display:"flex", justifyContent:"space-between", fontSize:12, padding:"6px 0", borderBottom:`1px solid ${C.grey50}` }}>
+              <span style={{ color:C.grey500 }}>{l}</span>
+              <span style={{ fontWeight:800, color:C.navy }}>{v}</span>
+            </div>
+          ))}
+        </Card>
+      </div>
+    </div>
+  );
+};
+
 // ─── ADMIN DASHBOARD ──────────────────────────────────────────────────────────
 const AdminDashboard = () => (
   <div style={{ display:"flex", flexDirection:"column", gap:20 }}>
@@ -1050,9 +1140,12 @@ const AdminDashboard = () => (
 );
 
 // ─── ADMIN: VERIFICATIONS ──────────────────────────────────────────────────────
-const AdminVerifications = () => {
+const AdminVerifications = ({ onApprove }) => {
   const [reqs, setReqs] = useState(VERIFICATION_REQUESTS);
-  const update = (id, status) => setReqs(prev => prev.map(r => r.id===id ? {...r, status} : r));
+  const update = (id, status) => {
+    setReqs(prev => prev.map(r => r.id===id ? {...r, status} : r));
+    if (status === "approved" && onApprove) onApprove(id);
+  };
   return (
     <Card>
       <SectionHeader title="Demandes de vérification étudiante" action={<Badge color={reqs.filter(r=>r.status==="pending").length>0?"red":"green"}>{reqs.filter(r=>r.status==="pending").length} en attente</Badge>}/>
@@ -1180,18 +1273,51 @@ export default function App() {
   const [role, setRole] = useState("freelancer");
   const [page, setPage] = useState("dashboard");
 
+  // State
+  const [missionsState, setMissionsState] = useState(MISSIONS);
+  const [messagesState, setMessagesState] = useState(MESSAGES);
+  const [notificationsState, setNotificationsState] = useState(NOTIFICATIONS);
+  const [clientProfile, setClientProfile] = useState({ name: "Ahmed El Mansouri", city: "Casablanca", avatarSrc: null });
+
+  const unreadCount = notificationsState.filter(n => !n.read).length;
+
   const handleLogin = (r) => { setRole(r); setAuthed(true); setPage("dashboard"); };
   const handleLogout = () => { setAuthed(false); setPage("dashboard"); };
+
+  const handleAddMission = (mission) => {
+    setMissionsState([mission, ...missionsState]);
+  };
+
+  const handleSendMessage = (threadId, text) => {
+    setMessagesState(prev => prev.map(t => t.id === threadId ? { ...t, thread: [...t.thread, { side:"me", text, time:"Maintenant" }] } : t));
+    addNotification({
+      type: "message",
+      text: "Nouveau message envoyé",
+      icon: "💬"
+    });
+  };
+
+  const addNotification = (notif) => {
+    setNotificationsState([{ id: Date.now(), time: "À l'instant", read: false, ...notif }, ...notificationsState]);
+  };
+
+  const handleApproveVerification = (id) => {
+    addNotification({
+      type: "verified",
+      text: "Vérification étudiante approuvée !",
+      icon: "✅"
+    });
+  };
 
   if (!authed) return <AuthScreen onLogin={handleLogin}/>;
 
   const renderPage = () => {
     if (role === "freelancer") {
       if (page === "dashboard") return <FreelancerDashboard/>;
-      if (page === "missions") return <MissionsView/>;
-      if (page === "messages") return <MessagingView/>;
+      if (page === "missions") return <MissionsView missionsList={missionsState} onAddMission={handleAddMission}/>;
+      if (page === "messages") return <MessagingView messagesList={messagesState} onSendMessage={handleSendMessage}/>;
       if (page === "profile") return <FreelancerProfile/>;
-      if (page === "notifications") return <NotificationsView/>;
+      if (page === "notifications") return <NotificationsView notificationsList={notificationsState}/>;
       if (page === "settings") return <Settings role="freelancer"/>;
       if (page === "applications") return (
         <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
@@ -1220,17 +1346,17 @@ export default function App() {
     }
     if (role === "client") {
       if (page === "dashboard") return <ClientDashboard/>;
-      if (page === "my-missions") return <MissionsView mode="client"/>;
-      if (page === "browse") return <BrowseFreelancers/>;
-      if (page === "messages") return <MessagingView/>;
-      if (page === "notifications") return <NotificationsView/>;
+      if (page === "my-missions") return <MissionsView mode="client" missionsList={missionsState} onAddMission={handleAddMission}/>;
+      if (page === "profile") return <ClientProfile profile={clientProfile} onUpdateAvatar={(url) => setClientProfile({...clientProfile, avatarSrc: url})}/>;
+      if (page === "messages") return <MessagingView messagesList={messagesState} onSendMessage={handleSendMessage}/>;
+      if (page === "notifications") return <NotificationsView notificationsList={notificationsState}/>;
       if (page === "settings") return <Settings role="client"/>;
     }
     if (role === "admin") {
       if (page === "dashboard") return <AdminDashboard/>;
       if (page === "users") return <AdminUsers/>;
-      if (page === "verifications") return <AdminVerifications/>;
-      if (page === "missions") return <MissionsView/>;
+      if (page === "verifications") return <AdminVerifications onApprove={handleApproveVerification}/>;
+      if (page === "missions") return <MissionsView missionsList={missionsState} onAddMission={handleAddMission}/>;
       if (page === "settings") return <Settings role="admin"/>;
       if (page === "reclamations") return (
         <Card>
@@ -1259,9 +1385,9 @@ export default function App() {
 
   return (
     <div style={{ display:"flex", minHeight:"100vh", fontFamily:"'Segoe UI', 'Helvetica Neue', Arial, sans-serif", background:C.offwhite }}>
-      <Sidebar role={role} active={page} onNav={setPage} onLogout={handleLogout}/>
+      <Sidebar role={role} active={page} onNav={setPage} onLogout={handleLogout} unreadCount={unreadCount}/>
       <div style={{ flex:1, display:"flex", flexDirection:"column", minWidth:0 }}>
-        <TopBar title={PAGE_TITLES[page] || "TAYSSIR"} userName={USER_NAMES[role]} onNotif={() => setPage("notifications")}/>
+        <TopBar title={PAGE_TITLES[page] || "TAYSSIR"} userName={USER_NAMES[role]} avatarSrc={role === "client" ? clientProfile.avatarSrc : null} onNotif={() => setPage("notifications")} unreadCount={unreadCount}/>
         <main style={{ flex:1, padding:24, overflowY:"auto" }}>
           {renderPage()}
         </main>

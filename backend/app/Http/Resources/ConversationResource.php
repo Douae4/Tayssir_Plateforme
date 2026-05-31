@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Resources;
 
+use App\Support\MediaHelper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,7 +19,7 @@ class ConversationResource extends JsonResource
             'other_user' => $otherUser ? [
                 'id' => $otherUser->id,
                 'name' => $otherUser->first_name . ' ' . $otherUser->last_name,
-                'avatar' => $otherUser->avatar ? asset('storage/' . $otherUser->avatar) : null,
+                'avatar' => MediaHelper::url($otherUser->avatar),
                 'role' => $otherUser->role,
             ] : null,
             'latest_message' => $this->messages->first() ? [

@@ -30,6 +30,10 @@ class ReviewController extends Controller
             'reviewer_id' => $currentUser->id,
             'reviewed_user_id' => $reviewedUserId,
             'rating' => $validated['rating'],
+            'quality_rating' => $validated['quality_rating'],
+            'deadline_rating' => $validated['deadline_rating'],
+            'communication_rating' => $validated['communication_rating'],
+            'professionalism_rating' => $validated['professionalism_rating'],
             'comment' => $validated['comment'] ?? null,
         ]);
 

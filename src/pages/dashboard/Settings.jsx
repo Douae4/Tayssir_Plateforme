@@ -4,6 +4,19 @@ import { C } from '../../constants/theme';
 import { Btn } from '../../components/ui/Btn';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
+import { Avatar } from '../../components/ui/Avatar';
+import { Globe } from 'lucide-react';
+import { Linkedin, Github, Gitlab, Behance, Dribbble } from '../../components/ui/BrandIcons';
+import { normalizeUser } from '../../utils/media';
+
+const BACKEND_URL = 'http://localhost:8000';
+
+const normalizeImageUrl = (url) => {
+  if (!url) return null;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  // Relative path like /storage/portfolios/xxx.png
+  return `${BACKEND_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+};
 
 export const Settings = ({ onNavigate, user, setUser }) => {
   const [activeTab, setActiveTab] = useState('Général');
@@ -14,6 +27,16 @@ export const Settings = ({ onNavigate, user, setUser }) => {
   const [bio, setBio] = useState(user?.bio || "");
   const [phone, setPhone] = useState(user?.phone || "");
   const [city, setCity] = useState(user?.city || "");
+  const [linkedinUrl, setLinkedinUrl] = useState(user?.linkedin_url || "");
+  const [githubUrl, setGithubUrl] = useState(user?.github_url || "");
+  const [portfolioUrl, setPortfolioUrl] = useState(user?.portfolio_url || "");
+  const [gitlabUrl, setGitlabUrl] = useState(user?.gitlab_url || "");
+  const [behanceUrl, setBehanceUrl] = useState(user?.behance_url || "");
+  const [dribbbleUrl, setDribbbleUrl] = useState(user?.dribbble_url || "");
+  const [education, setEducation] = useState(user?.education || []);
+  const [experiences, setExperiences] = useState(user?.experiences || []);
+  const [languages, setLanguages] = useState(user?.languages || []);
+  const [certifications, setCertifications] = useState(user?.certifications || []);
   
   // Client Specific Form States
   const [companyName, setCompanyName] = useState(user?.company_name || "");
@@ -29,7 +52,7 @@ export const Settings = ({ onNavigate, user, setUser }) => {
   const [portfolios, setPortfolios] = useState([]);
   const [portfolioTitle, setPortfolioTitle] = useState("");
   const [portfolioDesc, setPortfolioDesc] = useState("");
-  const [portfolioUrl, setPortfolioUrl] = useState("");
+  const [portfolioProjectUrl, setPortfolioProjectUrl] = useState("");
   const [portfolioImage, setPortfolioImage] = useState(null);
 
   // Save states
@@ -40,7 +63,8 @@ export const Settings = ({ onNavigate, user, setUser }) => {
 
   const isStudent = user?.role === 'student';
   const isApprovedStudent = isStudent && user?.status === 'active';
-  const isUnapprovedStudent = isStudent && user?.status !== 'active';
+  const isUnapprovedStudent = false; // Bypassed to allow profile completion while pending approval
+  const isPendingStudent = isStudent && user?.status === 'pending';
 
   // Sync user details on load
   const syncProfile = async () => {
@@ -55,7 +79,7 @@ export const Settings = ({ onNavigate, user, setUser }) => {
       });
       if (response.ok) {
         const res = await response.json();
-        const freshUser = res.user || res.data;
+        const freshUser = normalizeUser(res.user || res.data);
         setUser(freshUser);
         localStorage.setItem('user', JSON.stringify(freshUser));
         
@@ -65,6 +89,16 @@ export const Settings = ({ onNavigate, user, setUser }) => {
         setBio(freshUser.bio || "");
         setPhone(freshUser.phone || "");
         setCity(freshUser.city || "");
+        setLinkedinUrl(freshUser.linkedin_url || "");
+        setGithubUrl(freshUser.github_url || "");
+        setPortfolioUrl(freshUser.portfolio_url || "");
+        setGitlabUrl(freshUser.gitlab_url || "");
+        setBehanceUrl(freshUser.behance_url || "");
+        setDribbbleUrl(freshUser.dribbble_url || "");
+        setEducation(freshUser.education || []);
+        setExperiences(freshUser.experiences || []);
+        setLanguages(freshUser.languages || []);
+        setCertifications(freshUser.certifications || []);
         setCompanyName(freshUser.company_name || "");
         setCompanyWebsite(freshUser.company_website || "");
         setSkills(freshUser.skills || []);
@@ -111,6 +145,19 @@ export const Settings = ({ onNavigate, user, setUser }) => {
       formData.append('bio', bio);
       formData.append('phone', phone);
       formData.append('city', city);
+      formData.append('linkedin_url', linkedinUrl);
+      formData.append('github_url', githubUrl);
+      formData.append('portfolio_url', portfolioUrl);
+
+      if (isStudent) {
+        formData.append('gitlab_url', gitlabUrl);
+        formData.append('behance_url', behanceUrl);
+        formData.append('dribbble_url', dribbbleUrl);
+        formData.append('education', JSON.stringify(education));
+        formData.append('experiences', JSON.stringify(experiences));
+        formData.append('languages', JSON.stringify(languages));
+        formData.append('certifications', JSON.stringify(certifications));
+      }
 
       if (!isStudent) {
         formData.append('company_name', companyName);
@@ -142,8 +189,9 @@ export const Settings = ({ onNavigate, user, setUser }) => {
 
       if (response.ok) {
         const res = await response.json();
-        setUser(res.user);
-        localStorage.setItem('user', JSON.stringify(res.user));
+        const updated = normalizeUser(res.user);
+        setUser(updated);
+        localStorage.setItem('user', JSON.stringify(updated));
         setSuccessMsg("Profil enregistré avec succès !");
         setAvatarFile(null);
         setCvFile(null);
@@ -172,7 +220,7 @@ export const Settings = ({ onNavigate, user, setUser }) => {
       const formData = new FormData();
       formData.append('title', portfolioTitle);
       formData.append('description', portfolioDesc);
-      formData.append('project_url', portfolioUrl);
+      formData.append('project_url', portfolioProjectUrl);
       if (portfolioImage) {
         formData.append('image', portfolioImage);
       }
@@ -189,7 +237,7 @@ export const Settings = ({ onNavigate, user, setUser }) => {
       if (response.ok) {
         setPortfolioTitle("");
         setPortfolioDesc("");
-        setPortfolioUrl("");
+        setPortfolioProjectUrl("");
         setPortfolioImage(null);
         setSuccessMsg("Projet de portfolio ajouté avec succès !");
         syncProfile();
@@ -289,10 +337,10 @@ export const Settings = ({ onNavigate, user, setUser }) => {
         {activeTab === 'Général' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
             
-            {/* Blocker Alert for Unapproved Students */}
-            {isUnapprovedStudent && (
-              <div style={{ backgroundColor: 'var(--color-danger-bg)', borderLeft: '4px solid var(--color-danger)', padding: '1.25rem', borderRadius: 'var(--radius-md)', fontSize: '0.875rem', color: 'var(--color-danger)', fontWeight: 600 }}>
-                ⚠️ Votre compte étudiant doit être vérifié et validé par un administrateur pour configurer votre profil professionnel, vos compétences et votre portfolio.
+            {/* Informational Alert for Pending Students */}
+            {isPendingStudent && (
+              <div style={{ backgroundColor: 'rgba(14, 165, 233, 0.1)', borderLeft: '4px solid #0ea5e9', padding: '1.25rem', borderRadius: 'var(--radius-md)', fontSize: '0.875rem', color: '#0369a1', fontWeight: 600 }}>
+                ℹ️ <strong>Profil en cours de modération :</strong> Complétez vos informations de profil, biographie, photo, compétences et portfolio afin que les administrateurs puissent examiner et valider votre compte rapidement.
               </div>
             )}
 
@@ -346,7 +394,7 @@ export const Settings = ({ onNavigate, user, setUser }) => {
                   </div>
                 </div>
 
-                {!isStudent && (
+                {user?.role === 'client' && (
                   <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                     <div style={{ flex: 1, minWidth: '200px' }}>
                       <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>Nom de l'entreprise</label>
@@ -380,8 +428,137 @@ export const Settings = ({ onNavigate, user, setUser }) => {
                   />
                 </div>
 
-                <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                  <div style={{ flex: 1 }}>
+                {isStudent && (
+                  <div style={{ display: 'flex', gap: '1rem', flexDirection: 'column', padding: '1rem', backgroundColor: 'var(--color-bg)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', margin: '0.5rem 0' }}>
+                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--color-text-main)', marginBottom: '0.25rem' }}>Liens professionnels</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+                      <div>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>
+                          <Linkedin size={16} style={{ color: '#0077b5' }} /> LinkedIn URL
+                        </label>
+                        <input 
+                          type="url" 
+                          value={linkedinUrl} 
+                          onChange={e => setLinkedinUrl(e.target.value)}
+                          placeholder="https://linkedin.com/in/nom"
+                          style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-surface)', color: 'var(--color-text-main)', outline: 'none' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>
+                          <Github size={16} style={{ color: 'var(--color-text-main)' }} /> GitHub URL
+                        </label>
+                        <input 
+                          type="url" 
+                          value={githubUrl} 
+                          onChange={e => setGithubUrl(e.target.value)}
+                          placeholder="https://github.com/nom"
+                          style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-surface)', color: 'var(--color-text-main)', outline: 'none' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>
+                          <Globe size={16} style={{ color: '#10b981' }} /> Portfolio / Site Web
+                        </label>
+                        <input 
+                          type="url" 
+                          value={portfolioUrl} 
+                          onChange={e => setPortfolioUrl(e.target.value)}
+                          placeholder="https://mon-portfolio.com"
+                          style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-surface)', color: 'var(--color-text-main)', outline: 'none' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>
+                          <Gitlab size={16} /> GitLab URL
+                        </label>
+                        <input type="url" value={gitlabUrl} onChange={e => setGitlabUrl(e.target.value)} placeholder="https://gitlab.com/nom" style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-surface)', color: 'var(--color-text-main)', outline: 'none' }} />
+                      </div>
+                      <div>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>
+                          <Behance size={16} /> Behance URL
+                        </label>
+                        <input type="url" value={behanceUrl} onChange={e => setBehanceUrl(e.target.value)} placeholder="https://behance.net/nom" style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-surface)', color: 'var(--color-text-main)', outline: 'none' }} />
+                      </div>
+                      <div>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>
+                          <Dribbble size={16} /> Dribbble URL
+                        </label>
+                        <input type="url" value={dribbbleUrl} onChange={e => setDribbbleUrl(e.target.value)} placeholder="https://dribbble.com/nom" style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-surface)', color: 'var(--color-text-main)', outline: 'none' }} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {isStudent && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', padding: '1rem', backgroundColor: 'var(--color-bg)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
+                    <div>
+                      <div style={{ fontWeight: 800, marginBottom: '0.75rem' }}>Formations</div>
+                      {education.map((item, i) => (
+                        <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 100px auto', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                          <input placeholder="École" value={item.school || ''} onChange={e => { const n = [...education]; n[i] = { ...n[i], school: e.target.value }; setEducation(n); }} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }} />
+                          <input placeholder="Diplôme" value={item.degree || ''} onChange={e => { const n = [...education]; n[i] = { ...n[i], degree: e.target.value }; setEducation(n); }} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }} />
+                          <input placeholder="Années" value={item.years || ''} onChange={e => { const n = [...education]; n[i] = { ...n[i], years: e.target.value }; setEducation(n); }} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }} />
+                          <button type="button" onClick={() => setEducation(education.filter((_, j) => j !== i))} style={{ color: '#ef4444', border: 'none', background: 'none', cursor: 'pointer' }}>×</button>
+                        </div>
+                      ))}
+                      <Btn variant="secondary" type="button" onClick={() => setEducation([...education, { school: '', degree: '', years: '' }])}>+ Ajouter formation</Btn>
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 800, marginBottom: '0.75rem' }}>Expériences</div>
+                      {experiences.map((item, i) => (
+                        <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.75rem', padding: '0.75rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 100px auto', gap: '0.5rem' }}>
+                            <input placeholder="Poste" value={item.role || ''} onChange={e => { const n = [...experiences]; n[i] = { ...n[i], role: e.target.value }; setExperiences(n); }} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }} />
+                            <input placeholder="Entreprise" value={item.company || ''} onChange={e => { const n = [...experiences]; n[i] = { ...n[i], company: e.target.value }; setExperiences(n); }} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }} />
+                            <input placeholder="Durée" value={item.duration || ''} onChange={e => { const n = [...experiences]; n[i] = { ...n[i], duration: e.target.value }; setExperiences(n); }} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }} />
+                            <button type="button" onClick={() => setExperiences(experiences.filter((_, j) => j !== i))} style={{ color: '#ef4444', border: 'none', background: 'none', cursor: 'pointer' }}>×</button>
+                          </div>
+                          <textarea placeholder="Description" value={item.description || ''} onChange={e => { const n = [...experiences]; n[i] = { ...n[i], description: e.target.value }; setExperiences(n); }} rows={2} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', resize: 'vertical' }} />
+                        </div>
+                      ))}
+                      <Btn variant="secondary" type="button" onClick={() => setExperiences([...experiences, { role: '', company: '', duration: '', description: '' }])}>+ Ajouter expérience</Btn>
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 800, marginBottom: '0.75rem' }}>Langues</div>
+                      {languages.map((item, i) => (
+                        <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                          <input placeholder="Langue" value={item.name || ''} onChange={e => { const n = [...languages]; n[i] = { ...n[i], name: e.target.value }; setLanguages(n); }} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }} />
+                          <select value={item.level || 'intermediate'} onChange={e => { const n = [...languages]; n[i] = { ...n[i], level: e.target.value }; setLanguages(n); }} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}>
+                            <option value="beginner">Débutant</option>
+                            <option value="intermediate">Intermédiaire</option>
+                            <option value="fluent">Courant</option>
+                            <option value="bilingual">Bilingue</option>
+                          </select>
+                          <button type="button" onClick={() => setLanguages(languages.filter((_, j) => j !== i))} style={{ color: '#ef4444', border: 'none', background: 'none', cursor: 'pointer' }}>×</button>
+                        </div>
+                      ))}
+                      <Btn variant="secondary" type="button" onClick={() => setLanguages([...languages, { name: '', level: 'intermediate' }])}>+ Ajouter langue</Btn>
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 800, marginBottom: '0.75rem' }}>Certifications</div>
+                      {certifications.map((item, i) => (
+                        <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 80px auto', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                          <input placeholder="Titre" value={item.title || ''} onChange={e => { const n = [...certifications]; n[i] = { ...n[i], title: e.target.value }; setCertifications(n); }} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }} />
+                          <input placeholder="Organisme" value={item.issuer || ''} onChange={e => { const n = [...certifications]; n[i] = { ...n[i], issuer: e.target.value }; setCertifications(n); }} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }} />
+                          <input placeholder="Année" value={item.year || ''} onChange={e => { const n = [...certifications]; n[i] = { ...n[i], year: e.target.value }; setCertifications(n); }} style={{ padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }} />
+                          <button type="button" onClick={() => setCertifications(certifications.filter((_, j) => j !== i))} style={{ color: '#ef4444', border: 'none', background: 'none', cursor: 'pointer' }}>×</button>
+                        </div>
+                      ))}
+                      <Btn variant="secondary" type="button" onClick={() => setCertifications([...certifications, { title: '', issuer: '', year: '' }])}>+ Ajouter certification</Btn>
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', backgroundColor: 'var(--color-surface)', padding: '1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+                  <div style={{ position: 'relative', width: '70px', height: '70px', flexShrink: 0 }}>
+                    <Avatar 
+                      src={avatarFile ? URL.createObjectURL(avatarFile) : user?.avatar} 
+                      name={`${firstName || ''} ${lastName || ''}`} 
+                      size={70} 
+                    />
+                  </div>
+                  <div style={{ flex: 1, minWidth: '200px' }}>
                     <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>Photo de profil (Avatar)</label>
                     <input 
                       type="file" 
@@ -390,18 +567,24 @@ export const Settings = ({ onNavigate, user, setUser }) => {
                       disabled={isUnapprovedStudent}
                       style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}
                     />
+                    <p style={{ fontSize: '0.7rem', color: 'var(--color-text-light)', marginTop: '0.25rem', margin: 0 }}>Format JPEG, PNG ou JPG. Max 2 Mo.</p>
                   </div>
 
                   {isStudent && (
-                    <div style={{ flex: 1 }}>
+                    <div style={{ flex: 1, minWidth: '200px', paddingLeft: '1rem', borderLeft: '1px solid var(--color-border)' }}>
                       <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>Curriculum Vitae (CV)</label>
                       <input 
                         type="file" 
                         accept=".pdf,.doc,.docx"
                         onChange={e => setCvFile(e.target.files[0])}
                         disabled={isUnapprovedStudent}
-                        style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}
+                        style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '0.25rem' }}
                       />
+                      {user?.cv_url && (
+                        <a href={user.cv_url} target="_blank" rel="noreferrer" style={{ fontSize: '0.7rem', color: 'var(--color-primary)', textDecoration: 'underline', fontWeight: 600 }}>
+                          📄 Voir mon CV actuel
+                        </a>
+                      )}
                     </div>
                   )}
                 </div>
@@ -478,8 +661,8 @@ export const Settings = ({ onNavigate, user, setUser }) => {
                         <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--color-text-muted)', marginBottom: '0.25rem' }}>URL du projet (Optionnel)</label>
                         <input 
                           type="text" 
-                          value={portfolioUrl} 
-                          onChange={e => setPortfolioUrl(e.target.value)}
+                          value={portfolioProjectUrl} 
+                          onChange={e => setPortfolioProjectUrl(e.target.value)}
                           placeholder="Ex: https://monprojet.com"
                           style={{ width: '100%', padding: '0.6rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-surface)', color: 'var(--color-text-main)', outline: 'none' }}
                         />
@@ -522,11 +705,17 @@ export const Settings = ({ onNavigate, user, setUser }) => {
                   ) : (
                     portfolios.map(p => (
                       <div key={p.id} style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', backgroundColor: 'var(--color-bg)' }}>
-                        {p.image && (
-                          <div style={{ height: '140px' }}>
-                            <img src={p.image} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          </div>
-                        )}
+                        <div style={{ height: '140px', backgroundColor: 'var(--color-surface)' }}>
+                          <img 
+                            src={normalizeImageUrl(p.image) || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=60'} 
+                            alt={p.title} 
+                            onError={e => {
+                              e.target.onerror = null; 
+                              e.target.src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=60';
+                            }} 
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                          />
+                        </div>
                         <div style={{ padding: '1rem' }}>
                           <div style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--color-text-main)', marginBottom: '0.25rem' }}>{p.title}</div>
                           <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', margin: '0 0 0.5rem 0', lineHeight: 1.4 }}>{p.description}</p>

@@ -50,8 +50,8 @@ const translations = {
     active_projects: "Projets Actifs",
     wallet_balance: "Solde Wallet",
     monthly_expenditures: "Dépenses Mois",
-    welcome_no_projects: "Welcome! You haven't started any projects yet.",
-    welcome_no_projects_sub: "Bienvenue sur votre espace client. Trouvez des talents étudiants compétents et qualifiés pour vos missions de développement, design, rédaction, et plus encore.",
+    no_projects_client: "Bienvenue ! Vous n'avez pas encore commencé de projet.",
+    no_projects_client_sub: "Bienvenue sur votre espace client. Trouvez des talents étudiants compétents et qualifiés pour vos missions de développement, design, rédaction, et plus encore.",
     btn_post_project: "Poster un projet",
     btn_search_talents: "Rechercher des Talents",
     recent_talents: "Talents Récents",
@@ -60,13 +60,13 @@ const translations = {
     no_notifications: "Aucune notification pour le moment.",
 
     // Student Dashboard
-    verify_warning: "⚠️ Votre compte étudiant doit être vérifié et validé par un administrateur pour configurer votre profil professionnel, vos compétences et votre portfolio.",
+    verify_warning: "Votre compte étudiant doit être vérifié et validé par un administrateur pour configurer votre profil professionnel, vos compétences et votre portfolio.",
     student_welcome: "Bonjour,",
     student_subtitle: "Suivez vos candidatures, vos contrats en cours et gérez votre portefeuille.",
     my_proposals: "Mes Propositions",
     my_contracts: "Mes Contrats",
     completed_contracts: "Missions Terminées",
-    no_projects_student: "Welcome! You haven't started any projects yet.",
+    no_projects_student: "Bienvenue ! Vous n'avez pas encore commencé de projet.",
     no_projects_student_sub: "Votre compte est actif ! Vous pouvez postuler à des missions ou configurer votre portfolio.",
     btn_explore_missions: "Explorer les missions",
 
@@ -76,7 +76,8 @@ const translations = {
     already_have_account: "Vous avez déjà un compte ?",
     sign_in: "Connectez-vous",
     email_placeholder: "Adresse email",
-    password_placeholder: "Mot de passe"
+    password_placeholder: "Mot de passe",
+    no_reviews_yet: "Aucun avis pour le moment."
   },
   en: {
     // Navbar / Header
@@ -125,8 +126,8 @@ const translations = {
     active_projects: "Active Projects",
     wallet_balance: "Wallet Balance",
     monthly_expenditures: "Monthly Spend",
-    welcome_no_projects: "Welcome! You haven't started any projects yet.",
-    welcome_no_projects_sub: "Welcome to your client workspace. Find competent and qualified student talents for your development, design, writing missions, and more.",
+    no_projects_client: "Welcome! You haven't started any projects yet.",
+    no_projects_client_sub: "Welcome to your client workspace. Find competent and qualified student talents for your development, design, writing missions, and more.",
     btn_post_project: "Post a Project",
     btn_search_talents: "Search for Talents",
     recent_talents: "Recent Talents",
@@ -135,7 +136,7 @@ const translations = {
     no_notifications: "No notifications yet.",
 
     // Student Dashboard
-    verify_warning: "⚠️ Your student account must be verified and validated by an administrator to configure your professional profile, skills, and portfolio.",
+    verify_warning: "Your student account must be verified and validated by an administrator to configure your professional profile, skills, and portfolio.",
     student_welcome: "Hello,",
     student_subtitle: "Track your applications, active contracts, and manage your wallet.",
     my_proposals: "My Proposals",
@@ -151,7 +152,8 @@ const translations = {
     already_have_account: "Already have an account?",
     sign_in: "Sign In",
     email_placeholder: "Email address",
-    password_placeholder: "Password"
+    password_placeholder: "Password",
+    no_reviews_yet: "No reviews yet."
   },
   ar: {
     // Navbar / Header
@@ -200,8 +202,8 @@ const translations = {
     active_projects: "المشاريع النشطة",
     wallet_balance: "رصيد المحفظة",
     monthly_expenditures: "المصاريف الشهرية",
-    welcome_no_projects: "Welcome! You haven't started any projects yet.",
-    welcome_no_projects_sub: "مرحباً بك في مساحتك الخاصة بالعميل. اعثر على مواهب طلابية كفؤة ومؤهلة لمشاريع التطوير، التصميم، الكتابة وغيرها.",
+    no_projects_client: "مرحباً بك! لم تبدأ أي مشاريع بعد.",
+    no_projects_client_sub: "مرحباً بك في مساحتك الخاصة بالعميل. اعثر على مواهب طلابية كفؤة ومؤهلة لمشاريع التطوير، التصميم، الكتابة وغيرها.",
     btn_post_project: "نشر مشروع جديد",
     btn_search_talents: "البحث عن مواهب",
     recent_talents: "المواهب الأخيرة",
@@ -210,13 +212,13 @@ const translations = {
     no_notifications: "لا توجد إشعارات حالياً.",
 
     // Student Dashboard
-    verify_warning: "⚠️ يجب التحقق من حسابك كطالب والموافقة عليه من قبل المسؤول لتكوين ملفك المهني، مهاراتك ومعرض أعمالك.",
+    verify_warning: "يجب التحقق من حسابك كطالب والموافقة عليه من قبل المسؤول لتكوين ملفك المهني، مهاراتك ومعرض أعمالك.",
     student_welcome: "مرحباً بك،",
     student_subtitle: "تابع طلبات تقديمك، عقودك الجارية وإدارتك لمحفظتك المادية.",
     my_proposals: "عروضي المقدمة",
     my_contracts: "عقودي الحالية",
     completed_contracts: "المهمات المكتملة",
-    no_projects_student: "Welcome! You haven't started any projects yet.",
+    no_projects_student: "مرحباً بك! لم تبدأ أي مشاريع بعد.",
     no_projects_student_sub: "حسابك نشط الآن! يمكنك التقديم على العروض أو إعداد معرض أعمالك.",
     btn_explore_missions: "استكشاف المهام المتاحة",
 
@@ -226,7 +228,8 @@ const translations = {
     already_have_account: "لديك حساب بالفعل ؟",
     sign_in: "تسجيل الدخول",
     email_placeholder: "البريد الإلكتروني",
-    password_placeholder: "كلمة المرور"
+    password_placeholder: "كلمة المرور",
+    no_reviews_yet: "لا توجد تقييمات بعد."
   }
 };
 
@@ -240,6 +243,12 @@ export const LanguageProvider = ({ children }) => {
     if (translations[newLocale]) {
       setLocale(newLocale);
       localStorage.setItem('locale', newLocale);
+
+      // Sync URL routing prefix (/locale/view)
+      const path = window.location.pathname;
+      const match = path.match(/^\/(en|fr|ar)\/([a-zA-Z0-9_-]+)/);
+      const currentView = match ? match[2] : (localStorage.getItem('currentView') || 'landing');
+      window.history.pushState(null, '', `/${newLocale}/${currentView}`);
     }
   };
 

@@ -1,9 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { Star, Shield, Settings, GraduationCap, MessageSquare, Handshake } from 'lucide-react';
+import { Star, Shield, Settings, GraduationCap, MessageSquare, Handshake, User, Bell, Code, FileText, Globe } from 'lucide-react';
+import { Linkedin, Github, Gitlab, Behance, Dribbble } from '../components/ui/BrandIcons';
 import { NotificationsView } from './NotificationsView';
 import { ChatInterface } from './ChatInterface';
+import { useLanguage } from '../context/LanguageContext';
+import { Avatar } from '../components/ui/Avatar';
+import { VerifiedBadge, VerificationStatusBadge } from '../components/ui/VerifiedBadge';
+import { viewSecureFile } from '../utils/fileViewer';
+
+const BACKEND_URL = 'http://localhost:8000';
+
+const normalizeImageUrl = (url) => {
+  if (!url) return null;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  return `${BACKEND_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+};
 
 export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfile = false, setActiveConversationId }) => {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('about'); // 'about' | 'notifications' | 'chat'
   const [profileUser, setProfileUser] = useState(user);
   const [loading, setLoading] = useState(true);
@@ -85,6 +99,41 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
     }
   };
 
+  const handleVerifyFromProfile = async (status) => {
+    const verificationId = profileUser?.student_verification?.id;
+    if (!verificationId) {
+      alert("ID de vérification introuvable.");
+      return;
+    }
+    
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:8000/api/admin/verifications/${verificationId}/verify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ status })
+      });
+      
+      if (response.ok) {
+        alert(status === 'approved' ? "Étudiant approuvé avec succès." : "Demande rejetée.");
+        if (profileId) {
+          fetchExternalProfile(profileId);
+        } else {
+          fetchProfile();
+        }
+      } else {
+        const errData = await response.json();
+        alert(errData.message || "Échec de la mise à jour du statut.");
+      }
+    } catch (err) {
+      alert("Erreur de connexion.");
+    }
+  };
+
   useEffect(() => {
     if (isOwnProfile) {
       fetchProfile();
@@ -149,33 +198,23 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
           
           {/* Header Card */}
           <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-md)', display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            {profileUser?.avatar ? (
-              <img src={profileUser.avatar} alt="avatar" style={{ width: '110px', height: '110px', borderRadius: '50%', border: '4px solid var(--color-surface)', backgroundColor: 'var(--color-bg)', objectFit: 'cover' }} />
-            ) : (
-              <div style={{ width: '110px', height: '110px', borderRadius: '50%', border: '4px solid var(--color-surface)', backgroundColor: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)', fontSize: '2.5rem', fontWeight: 900 }}>
-                {getInitials()}
-              </div>
-            )}
+            <Avatar 
+              src={profileUser?.avatar} 
+              name={getFullName()} 
+              size={110} 
+              fontSize={32}
+            />
 
             <div style={{ flex: 1, minWidth: '250px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
                   <h1 style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--color-text-main)', margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     {getFullName()} 
-                    <span style={{ 
-                      backgroundColor: statusStyle.bg, 
-                      color: statusStyle.color, 
-                      border: statusStyle.border,
-                      padding: '0.25rem 0.75rem', 
-                      borderRadius: 'var(--radius-full)', 
-                      fontSize: '0.75rem', 
-                      fontWeight: 700, 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '4px' 
-                    }}>
-                      {statusStyle.text}
-                    </span>
+                    {profileUser?.role === 'student' && (
+                      (profileUser?.student_verification?.verification_status === 'approved' || profileUser?.status === 'active')
+                        ? <VerifiedBadge size="md" />
+                        : <VerificationStatusBadge status={profileUser?.student_verification?.verification_status || 'pending'} />
+                    )}
                   </h1>
                   <p style={{ fontSize: '0.95rem', color: 'var(--color-text-muted)', margin: '0 0 1rem 0', fontWeight: 600 }}>
                     {profileUser?.role === 'student' 
@@ -218,9 +257,9 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
           {isOwnProfile && (
             <div style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-lg) var(--radius-lg) 0 0', border: '1px solid var(--color-border)', padding: '0 1.5rem', marginBottom: '-0.5rem' }}>
               {[
-                { id: 'about', label: 'Mon Profil', icon: '👤' },
-                { id: 'notifications', label: 'Mes Notifications', icon: '🔔' },
-                { id: 'chat', label: 'Messagerie Directe', icon: '💬' }
+                { id: 'about', label: 'Mon Profil', icon: <User size={16} /> },
+                { id: 'notifications', label: 'Mes Notifications', icon: <Bell size={16} /> },
+                { id: 'chat', label: 'Messagerie Directe', icon: <MessageSquare size={16} /> }
               ].map(tab => (
                 <button
                   key={tab.id}
@@ -240,7 +279,7 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
                     transition: 'all 0.15s'
                   }}
                 >
-                  <span>{tab.icon}</span> {tab.label}
+                  {tab.icon} {tab.label}
                 </button>
               ))}
             </div>
@@ -249,6 +288,66 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
           {/* Tab Panel contents */}
           {activeTab === 'about' && (
             <>
+              {(profileUser?.education?.length > 0) && (
+                <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 1rem 0' }}>Formation & Éducation</h2>
+                  {profileUser.education.map((e, i) => (
+                    <div key={i} style={{ marginBottom: '0.75rem', paddingBottom: '0.75rem', borderBottom: i < profileUser.education.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
+                      <div style={{ fontWeight: 800 }}>{e.degree || 'Diplôme'}</div>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>{e.school}{e.years ? ` • ${e.years}` : ''}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {(profileUser?.experiences?.length > 0) && (
+                <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 1rem 0' }}>Expériences Professionnelles</h2>
+                  {profileUser.experiences.map((e, i) => (
+                    <div key={i} style={{ marginBottom: '1rem' }}>
+                      <div style={{ fontWeight: 800 }}>{e.role} — {e.company}</div>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: '0.25rem' }}>{e.duration}</div>
+                      {e.description && <p style={{ fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>{e.description}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {(profileUser?.languages?.length > 0) && (
+                <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 1rem 0' }}>Langues</h2>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    {profileUser.languages.map((l, i) => (
+                      <span key={i} style={{ padding: '0.35rem 0.85rem', backgroundColor: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-full)', fontSize: '0.8rem', fontWeight: 600 }}>
+                        {l.name} ({l.level === 'bilingual' ? 'Bilingue' : l.level === 'fluent' ? 'Courant' : l.level === 'intermediate' ? 'Intermédiaire' : 'Débutant'})
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(profileUser?.certifications?.length > 0) && (
+                <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 1rem 0' }}>Certifications</h2>
+                  {profileUser.certifications.map((c, i) => (
+                    <div key={i} style={{ marginBottom: '0.5rem' }}>
+                      <strong>{c.title}</strong> — {c.issuer}{c.year ? ` (${c.year})` : ''}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {(profileUser?.gitlab_url || profileUser?.behance_url || profileUser?.dribbble_url) && (
+                <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 1rem 0' }}>Réseaux Professionnels</h2>
+                  <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                    {profileUser.gitlab_url && <a href={profileUser.gitlab_url} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: 'var(--color-primary)', textDecoration: 'none' }}><Gitlab size={16} /> GitLab</a>}
+                    {profileUser.behance_url && <a href={profileUser.behance_url} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: 'var(--color-primary)', textDecoration: 'none' }}><Behance size={16} /> Behance</a>}
+                    {profileUser.dribbble_url && <a href={profileUser.dribbble_url} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: 'var(--color-primary)', textDecoration: 'none' }}><Dribbble size={16} /> Dribbble</a>}
+                  </div>
+                </div>
+              )}
+
               {/* Portfolio section */}
               <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
                 <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 1.5rem 0', color: 'var(--color-text-main)' }}>Portfolio Récent</h2>
@@ -260,12 +359,18 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
                   ) : (
                     portfolios.map((item) => (
                       <div key={item.id} className="hover-lift" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', border: '1px solid var(--color-border)', position: 'relative', cursor: 'pointer', height: '180px' }}>
-                        {item.image ? (
-                          <img src={item.image} alt={item.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        ) : (
-                          <div style={{ width: '100%', height: '100%', backgroundColor: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)', fontWeight: 800 }}>💻 {item.title}</div>
-                        )}
-                        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0.75rem', background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent)' }}>
+                        <div style={{ width: '100%', height: '100%' }}>
+                          <img 
+                            src={normalizeImageUrl(item.image) || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=60'} 
+                            alt={item.title} 
+                            onError={e => {
+                              e.target.onerror = null;
+                              e.target.src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=60';
+                            }}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                          />
+                        </div>
+                        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0.75rem', background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent)', zIndex: 5 }}>
                           <div style={{ color: 'white', fontWeight: 700, fontSize: '0.8rem' }}>{item.title}</div>
                         </div>
                       </div>
@@ -277,10 +382,28 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
               {/* Reviews section */}
               <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
                 <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 1.5rem 0', color: 'var(--color-text-main)' }}>Avis Clients ({profileUser?.reviews_count || 0})</h2>
+                {profileUser?.rating_breakdown && (
+                  <div style={{ marginBottom: '2rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '1rem' }}>
+                    {[
+                      { key: 'quality', label: 'Qualité' },
+                      { key: 'deadline', label: 'Délais' },
+                      { key: 'communication', label: 'Communication' },
+                      { key: 'professionalism', label: 'Professionnalisme' },
+                    ].map(({ key, label }) => (
+                      <div key={key}>
+                        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.35rem' }}>{label}</div>
+                        <div style={{ height: '6px', backgroundColor: 'var(--color-bg)', borderRadius: '3px', overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${(profileUser.rating_breakdown[key] / 5) * 100}%`, backgroundColor: '#f59e0b' }} />
+                        </div>
+                        <div style={{ fontSize: '0.8rem', fontWeight: 800, marginTop: '0.25rem' }}>{profileUser.rating_breakdown[key]}/5</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {profileUser?.reviews && profileUser.reviews.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                     {profileUser.reviews.map((rev) => (
-                      <div key={rev.id} style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '1.5rem', lastChild: { borderBottom: 'none', paddingBottom: 0 } }}>
+                      <div key={rev.id} style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '1.5rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                           <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--color-text-main)' }}>
                             {rev.reviewer_name} {rev.reviewer_company ? `(${rev.reviewer_company})` : ''}
@@ -291,6 +414,14 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
                             ))}
                           </div>
                         </div>
+                        {(rev.quality_rating || rev.deadline_rating) && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem', fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>
+                            {rev.quality_rating && <span>Qualité: {rev.quality_rating}/5</span>}
+                            {rev.deadline_rating && <span>Délais: {rev.deadline_rating}/5</span>}
+                            {rev.communication_rating && <span>Communication: {rev.communication_rating}/5</span>}
+                            {rev.professionalism_rating && <span>Pro: {rev.professionalism_rating}/5</span>}
+                          </div>
+                        )}
                         <p style={{ fontSize: '0.85rem', color: 'var(--color-text-main)', lineHeight: 1.5, margin: '0 0 0.5rem 0' }}>"{rev.comment || 'Pas de commentaire.'}"</p>
                         <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>{rev.created_at}</div>
                       </div>
@@ -298,7 +429,7 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
                   </div>
                 ) : (
                   <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
-                    Aucun avis pour le moment.
+                    {t('no_reviews_yet')}
                   </div>
                 )}
               </div>
@@ -324,6 +455,83 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
         <div style={{ width: '360px', flexShrink: 0 }}>
           <div style={{ position: 'sticky', top: '20px', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             
+            {/* Admin Verification Card */}
+            {user?.role === 'admin' && profileUser?.role === 'student' && (
+              <div style={{ backgroundColor: '#1e293b', color: 'white', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid #334155', boxShadow: 'var(--shadow-lg)' }}>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#38bdf8', borderBottom: '1px solid #334155', paddingBottom: '0.75rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Shield size={18} />
+                  <span>Vérification Admin</span>
+                </h3>
+                
+                {profileUser.student_verification ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', fontSize: '0.85rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #334155', paddingBottom: '0.5rem' }}>
+                      <span style={{ color: '#94a3b8', fontWeight: 600 }}>Statut :</span>
+                      <span style={{ 
+                        fontWeight: 800, 
+                        color: profileUser.student_verification.verification_status === 'approved' ? '#34d399' : profileUser.student_verification.verification_status === 'pending' ? '#fbbf24' : '#f87171' 
+                      }}>
+                        {profileUser.student_verification.verification_status === 'approved' ? 'Approuvé' : profileUser.student_verification.verification_status === 'pending' ? 'En attente' : 'Rejeté'}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #334155', paddingBottom: '0.5rem' }}>
+                      <span style={{ color: '#94a3b8', fontWeight: 600 }}>Établissement :</span>
+                      <span style={{ fontWeight: 700, color: 'white', textAlign: 'right' }}>{profileUser.student_verification.school_name}</span>
+                    </div>
+
+                    <div>
+                      <span style={{ color: '#94a3b8', fontWeight: 600, display: 'block', marginBottom: '0.5rem' }}>Documents fournis :</span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                        {profileUser.student_verification.student_card ? (
+                          <button 
+                            onClick={() => viewSecureFile(profileUser.student_verification.student_card)}
+                            style={{ display: 'flex', alignItems: 'center', gap: '6px', width: '100%', padding: '0.6rem 0.75rem', backgroundColor: '#334155', border: '1px solid #475569', borderRadius: 'var(--radius-md)', color: '#38bdf8', fontWeight: 700, cursor: 'pointer', textAlign: 'left', fontSize: '0.8rem' }}
+                          >
+                            📎 Carte d'Étudiant
+                          </button>
+                        ) : (
+                          <span style={{ color: '#64748b', fontSize: '0.8rem' }}>✗ Aucune carte d'étudiant</span>
+                        )}
+
+                        {profileUser.student_verification.diploma_file ? (
+                          <button 
+                            onClick={() => viewSecureFile(profileUser.student_verification.diploma_file)}
+                            style={{ display: 'flex', alignItems: 'center', gap: '6px', width: '100%', padding: '0.6rem 0.75rem', backgroundColor: '#334155', border: '1px solid #475569', borderRadius: 'var(--radius-md)', color: '#38bdf8', fontWeight: 700, cursor: 'pointer', textAlign: 'left', fontSize: '0.8rem' }}
+                          >
+                            📎 Justificatif / Diplôme
+                          </button>
+                        ) : (
+                          <span style={{ color: '#64748b', fontSize: '0.8rem' }}>✗ Aucun diplôme fourni</span>
+                        )}
+                      </div>
+                    </div>
+
+                    {profileUser.student_verification.verification_status === 'pending' && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
+                        <button 
+                          onClick={() => handleVerifyFromProfile('approved')}
+                          style={{ width: '100%', padding: '0.75rem', backgroundColor: '#10b981', color: 'white', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem' }}
+                        >
+                          Approuver l'étudiant
+                        </button>
+                        <button 
+                          onClick={() => handleVerifyFromProfile('rejected')}
+                          style={{ width: '100%', padding: '0.75rem', backgroundColor: '#ef4444', color: 'white', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem' }}
+                        >
+                          Rejeter la demande
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+                    Aucune information de vérification soumise par cet étudiant.
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Account Details / Actions card */}
             <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-lg)' }}>
               
@@ -361,11 +569,45 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
                   </span>
                 </div>
 
+                {profileUser?.linkedin_url && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--color-bg)', paddingBottom: '0.5rem', alignItems: 'center' }}>
+                    <span style={{ color: 'var(--color-text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <Linkedin size={14} style={{ color: '#0077b5' }} /> LinkedIn :
+                    </span>
+                    <a href={profileUser.linkedin_url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: 700, textDecoration: 'none' }}>
+                      Voir le profil
+                    </a>
+                  </div>
+                )}
+
+                {profileUser?.github_url && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--color-bg)', paddingBottom: '0.5rem', alignItems: 'center' }}>
+                    <span style={{ color: 'var(--color-text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <Github size={14} style={{ color: 'var(--color-text-main)' }} /> GitHub :
+                    </span>
+                    <a href={profileUser.github_url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: 700, textDecoration: 'none' }}>
+                      Voir GitHub
+                    </a>
+                  </div>
+                )}
+
+                {profileUser?.portfolio_url && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--color-bg)', paddingBottom: '0.5rem', alignItems: 'center' }}>
+                    <span style={{ color: 'var(--color-text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <Globe size={14} style={{ color: '#10b981' }} /> Site Web :
+                    </span>
+                    <a href={profileUser.portfolio_url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: 700, textDecoration: 'none' }}>
+                      Visiter
+                    </a>
+                  </div>
+                )}
+
                 {profileUser?.cv_url && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--color-bg)', paddingBottom: '0.5rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--color-bg)', paddingBottom: '0.5rem', alignItems: 'center' }}>
                     <span style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>CV / Résumé :</span>
-                    <a href={profileUser.cv_url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: 700, textDecoration: 'underline' }}>
-                      📄 Télécharger CV
+                    <a href={profileUser.cv_url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: 700, textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <FileText size={14} />
+                      Télécharger CV
                     </a>
                   </div>
                 )}

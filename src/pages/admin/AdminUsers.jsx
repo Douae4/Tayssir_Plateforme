@@ -6,7 +6,7 @@ import { Btn } from '../../components/ui/Btn';
 import { Avatar } from '../../components/ui/Avatar';
 import { SectionHeader } from '../../components/ui/SectionHeader';
 
-export const AdminUsers = () => {
+export const AdminUsers = ({ onNavigate }) => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -131,7 +131,21 @@ export const AdminUsers = () => {
                             <Avatar initials={initials} size={30} bg={[C.blueBright, C.gold, "#7C3AED", C.green, C.red][i % 5]} />
                           )}
                           <div>
-                            <div style={{ fontWeight: 700, color: C.navy }}>{u.first_name} {u.last_name}</div>
+                            <div 
+                               onClick={() => {
+                                 if (onNavigate && u.role === 'student') {
+                                   onNavigate('student-profile', u.id);
+                                 }
+                               }}
+                               style={{ 
+                                 fontWeight: 700, 
+                                 color: u.role === 'student' ? C.blueBright : C.navy, 
+                                 cursor: u.role === 'student' ? 'pointer' : 'default',
+                                 textDecoration: u.role === 'student' ? 'underline' : 'none'
+                               }}
+                             >
+                               {u.first_name} {u.last_name}
+                             </div>
                             <div style={{ fontSize: 10, color: C.grey300 }}>{u.email}</div>
                           </div>
                         </div>

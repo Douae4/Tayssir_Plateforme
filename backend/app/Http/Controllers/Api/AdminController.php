@@ -108,6 +108,17 @@ class AdminController extends Controller
                 $user->status = ($status === 'approved') ? 'active' : 'rejected';
                 $user->save();
 
+                // Create app notification for student
+                \App\Models\Notification::create([
+                    'user_id' => $user->id,
+                    'type' => 'verification',
+                    'icon' => $status === 'approved' ? '🎓' : '❌',
+                    'text' => $status === 'approved' 
+                        ? 'Félicitations ! Votre compte étudiant a été approuvé par l\'administrateur. Vous êtes maintenant visible dans la liste des freelances et pouvez postuler aux projets.' 
+                        : 'Désolé, votre demande de vérification étudiant a été rejetée. Veuillez soumettre à nouveau des documents valides.',
+                    'read' => false
+                ]);
+
                 // Log the action
                 AdminLog::create([
                     'admin_id' => $request->user()->id,
@@ -144,6 +155,15 @@ class AdminController extends Controller
                 $user->status = 'active';
                 $user->save();
 
+                // Create app notification
+                \App\Models\Notification::create([
+                    'user_id' => $user->id,
+                    'type' => 'verification',
+                    'icon' => '🎓',
+                    'text' => 'Félicitations ! Votre compte étudiant a été approuvé par l\'administrateur. Vous êtes maintenant visible dans la liste des freelances et pouvez postuler aux projets.',
+                    'read' => false
+                ]);
+
                 // Log the action
                 AdminLog::create([
                     'admin_id' => $request->user()->id,
@@ -178,6 +198,15 @@ class AdminController extends Controller
                 $user = $verification->user;
                 $user->status = 'rejected';
                 $user->save();
+
+                // Create app notification
+                \App\Models\Notification::create([
+                    'user_id' => $user->id,
+                    'type' => 'verification',
+                    'icon' => '❌',
+                    'text' => 'Désolé, votre demande de vérification étudiant a été rejetée. Veuillez soumettre à nouveau des documents valides.',
+                    'read' => false
+                ]);
 
                 // Log the action
                 AdminLog::create([
@@ -324,6 +353,14 @@ class AdminController extends Controller
             'reported_user_id' => $validated['reported_user_id'],
             'reason' => $validated['reason'],
         ]);
+
+        $reporter = $request->user();
+        $reported = User::find($validated['reported_user_id']);
+        \App\Services\AdminNotificationService::reportSubmitted(
+            trim("{$reporter->first_name} {$reporter->last_name}"),
+            $reported ? trim("{$reported->first_name} {$reported->last_name}") : 'Utilisateur #' . $validated['reported_user_id'],
+            $validated['reason']
+        );
 
         return response()->json([
             'message' => 'Report submitted successfully. Admins will investigate.',

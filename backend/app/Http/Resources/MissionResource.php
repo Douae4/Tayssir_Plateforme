@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\MediaHelper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,8 +28,10 @@ class MissionResource extends JsonResource
             'client' => [
                 'id' => $this->client->id,
                 'name' => $this->client->first_name . ' ' . $this->client->last_name,
-                'avatar' => $this->client->avatar,
+                'avatar' => MediaHelper::url($this->client->avatar),
             ],
+            'image' => MediaHelper::url($this->image),
+            'required_skills' => $this->required_skills ?? [],
             'applications_count' => $this->whenCounted('applications'),
             'created_at' => $this->created_at->toIso8601String(),
         ];

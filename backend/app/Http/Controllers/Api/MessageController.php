@@ -44,8 +44,8 @@ class MessageController extends Controller
         ]);
 
         $user = $request->user();
-        if ($user->role === 'student' && $user->status !== 'active') {
-            return response()->json(['message' => 'Only approved students can start conversations.'], 403);
+        if ($user->role === 'student' && $user->status !== 'active' && $user->status !== 'pending') {
+            return response()->json(['message' => 'Only registered student accounts can start conversations.'], 403);
         }
 
         $senderId = $user->id;
@@ -110,8 +110,8 @@ class MessageController extends Controller
         $this->authorize('message', $conversation);
 
         $user = $request->user();
-        if ($user->role === 'student' && $user->status !== 'active') {
-            return response()->json(['message' => 'Only approved students can send messages.'], 403);
+        if ($user->role === 'student' && $user->status !== 'active' && $user->status !== 'pending') {
+            return response()->json(['message' => 'Only registered student accounts can send messages.'], 403);
         }
 
         $validated = $request->validate([
@@ -130,6 +130,18 @@ class MessageController extends Controller
             'message' => $validated['message'] ?? null,
             'attachment' => $attachmentPath
         ]);
+
+        // Create message notification for recipient
+        $recipient = $conversation->users()->where('user_id', '!=', $user->id)->first();
+        if ($recipient) {
+            \App\Models\Notification::create([
+                'user_id' => $recipient->id,
+                'type' => 'message',
+                'icon' => '💬',
+                'text' => 'Nouveau message de ' . $user->first_name . ' ' . $user->last_name,
+                'read' => false
+            ]);
+        }
 
         // Update updated_at timestamp on conversation
         $conversation->touch();

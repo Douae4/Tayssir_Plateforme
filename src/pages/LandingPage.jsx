@@ -1,11 +1,37 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { Star, Sparkles, Wallet, Target, GraduationCap, Building2, Check, Code, Palette, PenLine, BookOpen, Smartphone, Video, Search } from 'lucide-react';
+import { VerifiedBadge } from '../components/ui/VerifiedBadge';
 import { useLanguage } from '../context/LanguageContext';
+import { Avatar } from '../components/ui/Avatar';
+import { useScrollReveal } from '../hooks/useScrollReveal';
+
+const API = 'http://localhost:8000/api';
+
+const formatStat = (n) => {
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace('.0', '')}k+`;
+  return `${n}+`;
+};
 
 export const LandingPage = ({ onNavigate }) => {
   const { t, locale } = useLanguage();
-  return (
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    fetch(`${API}/stats`, { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => data && setStats(data))
+      .catch(() => {});
+  }, []);
+
+  const topFreelancers = stats?.top_freelancers?.data || stats?.top_freelancers || [];
+  const topRated = stats?.top_rated?.data || stats?.top_rated || [];
+  const recentProjects = stats?.recent_projects || [];
+
+  useScrollReveal([stats, topFreelancers.length, topRated.length, recentProjects.length]);
+
+  return(
     <div className="animate-fade-in" style={{ backgroundColor: 'var(--color-bg)', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      
+     
       {/* 1. HERO SECTION */}
 <div
   style={{
@@ -18,11 +44,12 @@ export const LandingPage = ({ onNavigate }) => {
     width: '100%',
     minHeight: '100vh'
   }}
->        
+    >
         {/* Hero Left Content */}
         <div style={{ flex: 1 }}>
           <div style={{ display: 'inline-block', backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary)', padding: '0.5rem 1rem', borderRadius: 'var(--radius-full)', fontSize: '0.875rem', fontWeight: 700, marginBottom: '2rem', border: '1px solid rgba(37, 99, 235, 0.2)' }}>
-            ✨ {locale === 'ar' ? 'المنصة رقم 1 للمستقلين الطلاب' : locale === 'en' ? '#1 Student Freelancing Platform' : 'La plateforme #1 pour le freelancing étudiant'}
+            <Sparkles size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+            {locale === 'ar' ? 'المنصة رقم 1 للمستقلين الطلاب' : locale === 'en' ? '#1 Student Freelancing Platform' : 'La plateforme #1 pour le freelancing étudiant'}
           </div>
           
           <h1 style={{ fontSize: '4.5rem', fontWeight: 900, lineHeight: 1.1, color: 'var(--color-text-main)', marginBottom: '1.5rem', letterSpacing: '-2px' }}>
@@ -99,23 +126,95 @@ export const LandingPage = ({ onNavigate }) => {
     {t('cta_browse')}
   </button>
 </div>
+<div
+  style={{
+    display: 'flex',
+    gap: '3rem',
+    marginTop: '2rem'
+  }}
+>
 
-          <div style={{ display: 'flex', gap: '3rem', marginTo            <div>
-              <div style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--color-text-main)', letterSpacing: '-1px' }}>2.5k+</div>
-              <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>{t('stats_students')}</div>
-            </div>
-            <div style={{ width: '1px', backgroundColor: 'var(--color-border)' }}></div>
-            <div>
-              <div style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--color-text-main)', letterSpacing: '-1px' }}>850+</div>
-              <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>{t('stats_projects')}</div>
-            </div>
-            <div style={{ width: '1px', backgroundColor: 'var(--color-border)' }}></div>
-            <div>
-              <div style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--color-text-main)', letterSpacing: '-1px' }}>4.9/5</div>
-              <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>{t('stats_rating')}</div>
-            </div>
-            </div>
-          </div>
+  <div>
+    <div
+      style={{
+        fontSize: '2.5rem',
+        fontWeight: 900,
+        color: 'var(--color-text-main)',
+        letterSpacing: '-1px'
+      }}
+    >
+      {stats ? formatStat(stats.total_students) : '2.5k+'}
+    </div>
+
+    <div
+      style={{
+        fontSize: '0.875rem',
+        color: 'var(--color-text-muted)',
+        fontWeight: 600
+      }}
+    >
+      {t('stats_students')}
+    </div>
+  </div>
+
+  <div
+    style={{
+      width: '1px',
+      backgroundColor: 'var(--color-border)'
+    }}
+  />
+
+  <div>
+    <div
+      style={{
+        fontSize: '2.5rem',
+        fontWeight: 900,
+        color: 'var(--color-text-main)'
+      }}
+    >
+      {stats ? formatStat(stats.total_projects) : '850+'}
+    </div>
+
+    <div
+      style={{
+        fontSize: '0.875rem',
+        color: 'var(--color-text-muted)'
+      }}
+    >
+      {t('stats_projects')}
+    </div>
+  </div>
+
+  <div
+    style={{
+      width: '1px',
+      backgroundColor: 'var(--color-border)'
+    }}
+  />
+
+  <div>
+    <div
+      style={{
+        fontSize: '2.5rem',
+        fontWeight: 900,
+        color: 'var(--color-text-main)'
+      }}
+    >
+      {stats ? `${stats.satisfaction_rate}/5` : '4.9/5'}
+    </div>
+
+    <div
+      style={{
+        fontSize: '0.875rem',
+        color: 'var(--color-text-muted)'
+      }}
+    >
+      {t('stats_rating')}
+    </div>
+
+  </div>
+
+</div>
         </div>
 
         {/* Hero Right Visuals */}
@@ -128,7 +227,7 @@ export const LandingPage = ({ onNavigate }) => {
               <img src="https://i.pravatar.cc/100?img=11" alt="Amine" style={{ width: '60px', height: '60px', borderRadius: '50%', border: '2px solid var(--color-primary)' }} />
               <div>
                 <div style={{ fontSize: '1.125rem', fontWeight: 800, color: 'var(--color-text-main)' }}>Amine R.</div>
-                <div style={{ backgroundColor: '#d1fae5', color: '#10b981', padding: '0.2rem 0.5rem', borderRadius: 'var(--radius-full)', fontSize: '0.65rem', fontWeight: 700, display: 'inline-block' }}>✓ Étudiant Vérifié</div>
+                <VerifiedBadge size="sm" />
               </div>
             </div>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-text-main)', margin: '0 0 0.5rem 0' }}>Développement React & Node</h3>
@@ -143,8 +242,9 @@ export const LandingPage = ({ onNavigate }) => {
           </div>
 
           {/* Floating Elements */}
+        
           <div className="hover-lift animate-float" style={{ position: 'absolute', top: '10%', right: '5%', backgroundColor: 'var(--color-surface)', padding: '1rem 1.5rem', borderRadius: 'var(--radius-full)', boxShadow: 'var(--shadow-lg)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: '0.75rem', zIndex: 3 }}>
-            <span style={{ fontSize: '1.5rem' }}>💰</span>
+            <Wallet size={24} style={{ color: '#10b981' }} />
             <div>
               <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>Paiement sécurisé</div>
               <div style={{ fontSize: '1rem', fontWeight: 800, color: '#10b981' }}>+2,500 MAD</div>
@@ -152,7 +252,7 @@ export const LandingPage = ({ onNavigate }) => {
           </div>
 
           <div className="hover-lift animate-float-delayed" style={{ position: 'absolute', bottom: '15%', left: '-5%', backgroundColor: 'var(--color-surface)', padding: '1rem 1.5rem', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: '0.75rem', zIndex: 3 }}>
-            <span style={{ fontSize: '1.5rem' }}>🎯</span>
+            <Target size={24} style={{ color: 'var(--color-primary)' }} />
             <div>
               <div style={{ fontSize: '0.875rem', fontWeight: 800, color: 'var(--color-text-main)' }}>Mission accomplie !</div>
               <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>Client satisfait</div>
@@ -163,7 +263,7 @@ export const LandingPage = ({ onNavigate }) => {
       </div>
 
       {/* 2. HOW IT WORKS */}
-      <div style={{ backgroundColor: 'var(--color-surface)', padding: '6rem 4rem', borderTop: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)' }}>
+      <div className="reveal-on-scroll" style={{ backgroundColor: 'var(--color-surface)', padding: '6rem 4rem', borderTop: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: 'center' }}>
           <h2 style={{ fontSize: '3rem', fontWeight: 900, color: 'var(--color-text-main)', marginBottom: '1rem', letterSpacing: '-1px' }}>{t('how_it_works')}</h2>
           <p style={{ fontSize: '1.125rem', color: 'var(--color-text-muted)', marginBottom: '4rem', maxWidth: '600px', margin: '0 auto 4rem auto' }}>{t('how_it_works_sub')}</p>
@@ -188,6 +288,75 @@ export const LandingPage = ({ onNavigate }) => {
         </div>
       </div>
 
+      {/* 2b. TOP FREELANCERS & STATS */}
+      {(topFreelancers.length > 0 || topRated.length > 0) && (
+        <div className="reveal-on-scroll" style={{ padding: '6rem 4rem', backgroundColor: 'var(--color-bg)' }}>
+          <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+            <h2 style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--color-text-main)', marginBottom: '0.5rem', letterSpacing: '-1px' }}>Top Freelancers</h2>
+            <p style={{ fontSize: '1rem', color: 'var(--color-text-muted)', marginBottom: '2.5rem' }}>Les talents les plus performants de la plateforme.</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
+              {topFreelancers.map((f) => (
+                <div key={f.id} className="hover-lift" onClick={() => onNavigate('register')} style={{ backgroundColor: 'var(--color-surface)', padding: '1.5rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginBottom: '1rem' }}>
+                    <Avatar src={f.avatar} name={f.full_name} size={52} />
+                    <div>
+                      <div style={{ fontWeight: 800, color: 'var(--color-text-main)' }}>{f.full_name}</div>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>{f.skills?.[0] || 'Freelance étudiant'}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ color: '#f59e0b', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <Star size={14} fill="#f59e0b" /> {f.rating || '—'} ({f.reviews_count || 0})
+                    </span>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-primary)' }}>
+                      {f.completed_projects_count || 0} projets
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {topRated.length > 0 && (
+        <div style={{ padding: '4rem 4rem 6rem', backgroundColor: 'var(--color-surface)', borderTop: '1px solid var(--color-border)' }}>
+          <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+            <h2 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--color-text-main)', marginBottom: '2rem' }}>Étudiants les Mieux Notés</h2>
+            <div style={{ display: 'flex', gap: '1.25rem', overflowX: 'auto', paddingBottom: '0.5rem' }}>
+              {topRated.map((f) => (
+                <div key={f.id} style={{ minWidth: '220px', backgroundColor: 'var(--color-bg)', padding: '1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', textAlign: 'center' }}>
+                  <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
+                    <Avatar src={f.avatar} name={f.full_name} size={64} />
+                  </div>
+                  <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>{f.full_name}</div>
+                  <div style={{ color: '#f59e0b', fontWeight: 800, marginTop: '0.5rem' }}>★ {f.rating}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {recentProjects.length > 0 && (
+        <div style={{ padding: '6rem 4rem', backgroundColor: 'var(--color-bg)' }}>
+          <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+            <h2 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--color-text-main)', marginBottom: '2rem' }}>Derniers Projets Réalisés</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.25rem' }}>
+              {recentProjects.map((p) => (
+                <div key={p.id} style={{ backgroundColor: 'var(--color-surface)', padding: '1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--color-primary)', fontWeight: 700, marginBottom: '0.5rem' }}>{p.category || 'Projet'}</div>
+                  <div style={{ fontWeight: 800, color: 'var(--color-text-main)', marginBottom: '0.5rem' }}>{p.title}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
+                    Par {p.student_name} • {p.amount} MAD • {p.completed_at}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 3. VALUE PROPOSITION */}
       <div style={{ padding: '6rem 4rem', backgroundColor: 'var(--color-bg)' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', gap: '4rem', alignItems: 'center' }}>
@@ -197,7 +366,7 @@ export const LandingPage = ({ onNavigate }) => {
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', marginTop: '3rem' }}>
               <div style={{ display: 'flex', gap: '1.5rem' }}>
-                <div style={{ width: '50px', height: '50px', borderRadius: 'var(--radius-lg)', backgroundColor: 'var(--color-primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', flexShrink: 0 }}>🎓</div>
+                <div style={{ width: '50px', height: '50px', borderRadius: 'var(--radius-lg)', backgroundColor: 'var(--color-primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><GraduationCap size={24} /></div>
                 <div>
                   <h4 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-main)', margin: '0 0 0.5rem 0' }}>Pour les Étudiants</h4>
                   <p style={{ color: 'var(--color-text-muted)', lineHeight: 1.5, margin: 0 }}>Construisez votre portfolio, acquérez de l'expérience professionnelle réelle et financez vos études en utilisant vos compétences actuelles.</p>
@@ -205,7 +374,7 @@ export const LandingPage = ({ onNavigate }) => {
               </div>
 
               <div style={{ display: 'flex', gap: '1.5rem' }}>
-                <div style={{ width: '50px', height: '50px', borderRadius: 'var(--radius-lg)', backgroundColor: '#10b981', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', flexShrink: 0 }}>🏢</div>
+                <div style={{ width: '50px', height: '50px', borderRadius: 'var(--radius-lg)', backgroundColor: '#10b981', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Building2 size={24} /></div>
                 <div>
                   <h4 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-main)', margin: '0 0 0.5rem 0' }}>Pour les Clients</h4>
                   <p style={{ color: 'var(--color-text-muted)', lineHeight: 1.5, margin: 0 }}>Accédez à une main-d'œuvre motivée et abordable. Soutenez la jeunesse tout en bénéficiant de talents formés aux dernières technologies.</p>
@@ -220,16 +389,16 @@ export const LandingPage = ({ onNavigate }) => {
              
              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '1.5rem', position: 'relative', zIndex: 1 }}>
                <li style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '1.125rem', color: 'var(--color-text-main)', fontWeight: 600 }}>
-                 <span style={{ color: '#10b981', fontSize: '1.5rem' }}>✓</span> Vérification stricte des cartes d'étudiants
+                 <Check size={20} style={{ color: '#10b981', flexShrink: 0 }} /> Vérification stricte des cartes d'étudiants
                </li>
                <li style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '1.125rem', color: 'var(--color-text-main)', fontWeight: 600 }}>
-                 <span style={{ color: '#10b981', fontSize: '1.5rem' }}>✓</span> Système de paiement TAYSSIR Escrow
+                 <Check size={20} style={{ color: '#10b981', flexShrink: 0 }} /> Système de paiement TAYSSIR Escrow
                </li>
                <li style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '1.125rem', color: 'var(--color-text-main)', fontWeight: 600 }}>
-                 <span style={{ color: '#10b981', fontSize: '1.5rem' }}>✓</span> Résolution rapide des litiges par l'admin
+                 <Check size={20} style={{ color: '#10b981', flexShrink: 0 }} /> Résolution rapide des litiges par l'admin
                </li>
                <li style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '1.125rem', color: 'var(--color-text-main)', fontWeight: 600 }}>
-                 <span style={{ color: '#10b981', fontSize: '1.5rem' }}>✓</span> Système d'avis et notations transparent
+                 <Check size={20} style={{ color: '#10b981', flexShrink: 0 }} /> Système d'avis et notations transparent
                </li>
              </ul>
           </div>
@@ -238,7 +407,7 @@ export const LandingPage = ({ onNavigate }) => {
       </div>
 
       {/* 4. EXPLORE CATEGORIES */}
-      <div style={{ backgroundColor: 'var(--color-surface)', padding: '6rem 4rem', borderTop: '1px solid var(--color-border)' }}>
+      <div className="reveal-on-scroll" style={{ backgroundColor: 'var(--color-surface)', padding: '6rem 4rem', borderTop: '1px solid var(--color-border)' }}>
         <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
           
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '3rem' }}>
@@ -253,15 +422,15 @@ export const LandingPage = ({ onNavigate }) => {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '2rem' }}>
             {[
-              { icon: '💻', title: 'Développement Web', count: '120+ étudiants' },
-              { icon: '🎨', title: 'Design & Graphisme', count: '85+ étudiants' },
-              { icon: '📝', title: 'Rédaction & Traduction', count: '200+ étudiants' },
-              { icon: '📚', title: 'Tutorat', count: '300+ étudiants' },
-              { icon: '📱', title: 'Marketing Digital', count: '90+ étudiants' },
-              { icon: '🎬', title: 'Montage Vidéo', count: '60+ étudiants' }
+              { Icon: Code, title: 'Développement Web', count: '120+ étudiants' },
+              { Icon: Palette, title: 'Design & Graphisme', count: '85+ étudiants' },
+              { Icon: PenLine, title: 'Rédaction & Traduction', count: '200+ étudiants' },
+              { Icon: BookOpen, title: 'Tutorat', count: '300+ étudiants' },
+              { Icon: Smartphone, title: 'Marketing Digital', count: '90+ étudiants' },
+              { Icon: Video, title: 'Montage Vidéo', count: '60+ étudiants' }
             ].map((cat, i) => (
               <div key={i} className="hover-lift" style={{ backgroundColor: 'var(--color-bg)', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', boxShadow: 'var(--shadow-sm)' }}>
-                <div style={{ fontSize: '2.5rem', marginBottom: '1.5rem' }}>{cat.icon}</div>
+                <div style={{ marginBottom: '1.5rem', color: 'var(--color-primary)' }}><cat.Icon size={36} strokeWidth={1.5} /></div>
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-main)', marginBottom: '0.5rem' }}>{cat.title}</h3>
                 <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>{cat.count}</p>
               </div>
@@ -272,7 +441,7 @@ export const LandingPage = ({ onNavigate }) => {
       </div>
 
       {/* 5. CTA SECTION */}
-      <div style={{ padding: '8rem 4rem', backgroundColor: 'var(--color-bg)', display: 'flex', justifyContent: 'center' }}>
+      <div className="reveal-on-scroll" style={{ padding: '8rem 4rem', backgroundColor: 'var(--color-bg)', display: 'flex', justifyContent: 'center' }}>
         <div style={{ maxWidth: '900px', width: '100%', backgroundColor: 'var(--color-primary)', borderRadius: 'var(--radius-xl)', padding: '5rem', textAlign: 'center', boxShadow: '0 20px 40px -10px rgba(37, 99, 235, 0.4)', position: 'relative', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', background: 'linear-gradient(45deg, rgba(255,255,255,0.1), transparent)', zIndex: 0 }}></div>
           <h2 style={{ fontSize: '3rem', fontWeight: 900, color: 'white', marginBottom: '1.5rem', position: 'relative', zIndex: 1, lineHeight: 1.2, letterSpacing: '-1px' }}>Prêt à transformer votre façon de travailler ?</h2>
@@ -345,7 +514,6 @@ export const LandingPage = ({ onNavigate }) => {
 
         </div>
       </footer>
-
-    </div>
-  );
+ </div>
+    );   
 };

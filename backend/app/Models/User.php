@@ -13,7 +13,10 @@ class User extends Authenticatable
     protected $fillable = [
         'first_name', 'last_name', 'email', 'password', 'phone', 
         'avatar', 'cv_path', 'role', 'language', 'dark_mode', 'bio', 'status',
-        'date_of_birth', 'company_name', 'company_website', 'city'
+        'date_of_birth', 'company_name', 'company_website', 'city',
+        'linkedin_url', 'github_url', 'portfolio_url',
+        'gitlab_url', 'behance_url', 'dribbble_url',
+        'education', 'experiences', 'languages', 'certifications',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -21,7 +24,11 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
-        'dark_mode' => 'boolean'
+        'dark_mode' => 'boolean',
+        'education' => 'array',
+        'experiences' => 'array',
+        'languages' => 'array',
+        'certifications' => 'array',
     ];
 
     public function studentVerification() { return $this->hasOne(StudentVerification::class); }

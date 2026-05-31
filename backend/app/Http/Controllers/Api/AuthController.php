@@ -7,6 +7,8 @@ use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Models\Contract;
+use App\Models\Review;
 use App\Models\StudentVerification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -69,7 +71,7 @@ class AuthController extends Controller
                     'message' => 'User registered successfully',
                     'access_token' => $token,
                     'token_type' => 'Bearer',
-                    'user' => new UserResource($user->load('studentVerification', 'wallet'))
+                    'user' => new UserResource($user->load('studentVerification', 'wallet', 'skills', 'portfolios', 'reviewsReceived', 'reviewsReceived.reviewer'))
                 ], 201);
             });
         } catch (Exception $e) {
@@ -117,6 +119,12 @@ class AuthController extends Controller
                     'status' => 'pending',
                     'city' => $request->input('city') ?? $user->city
                 ]);
+
+                \App\Services\AdminNotificationService::verificationSubmitted(
+                    trim("{$user->first_name} {$user->last_name}"),
+                    $user->email,
+                    $verification->id
+                );
 
                 return response()->json([
                     'message' => 'Verification documents submitted successfully.',
@@ -183,7 +191,7 @@ class AuthController extends Controller
             'message' => 'Login successful',
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'user' => new UserResource($user->load('studentVerification', 'wallet'))
+            'user' => new UserResource($user->load('studentVerification', 'wallet', 'skills', 'portfolios', 'reviewsReceived', 'reviewsReceived.reviewer'))
         ]);
     }
 
@@ -214,8 +222,8 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        if ($user->role === 'student' && $user->status !== 'active') {
-            return response()->json(['message' => 'Only approved students can build profiles or upload CVs.'], 403);
+        if ($user->role === 'student' && !in_array($user->status, ['active', 'pending', 'rejected'])) {
+            return response()->json(['message' => 'Only registered student accounts can build profiles.'], 403);
         }
 
         $validated = $request->validate([
@@ -228,9 +236,26 @@ class AuthController extends Controller
             'company_website' => 'nullable|string|max:255',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'cv' => 'nullable|file|mimes:pdf,docx,doc|max:5120',
+            'linkedin_url' => 'nullable|url|max:255',
+            'github_url' => 'nullable|url|max:255',
+            'portfolio_url' => 'nullable|url|max:255',
+            'gitlab_url' => 'nullable|url|max:255',
+            'behance_url' => 'nullable|url|max:255',
+            'dribbble_url' => 'nullable|url|max:255',
+            'education' => 'nullable',
+            'experiences' => 'nullable',
+            'languages' => 'nullable',
+            'certifications' => 'nullable',
             'skills' => 'nullable|array',
             'skills.*' => 'string|max:100',
         ]);
+
+        foreach (['education', 'experiences', 'languages', 'certifications'] as $jsonField) {
+            if (isset($validated[$jsonField]) && is_string($validated[$jsonField])) {
+                $decoded = json_decode($validated[$jsonField], true);
+                $validated[$jsonField] = is_array($decoded) ? $decoded : [];
+            }
+        }
 
         if ($request->hasFile('avatar')) {
             // Delete old avatar if exists
@@ -248,12 +273,15 @@ class AuthController extends Controller
             $validated['cv_path'] = $request->file('cv')->store('cvs', 'public');
         }
 
+        $skillsToSync = $validated['skills'] ?? null;
+        unset($validated['skills'], $validated['cv']);
+
         $user->update($validated);
 
         // Sync skills if provided
-        if (isset($validated['skills'])) {
+        if ($skillsToSync !== null) {
             $skillIds = [];
-            foreach ($validated['skills'] as $skillName) {
+            foreach ($skillsToSync as $skillName) {
                 $skill = \App\Models\Skill::firstOrCreate(['name' => trim($skillName)]);
                 $skillIds[] = $skill->id;
             }
@@ -262,7 +290,7 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Profile updated successfully',
-            'user' => new UserResource($user->load('studentVerification', 'wallet', 'skills', 'portfolios'))
+            'user' => new UserResource($user->load('studentVerification', 'wallet', 'skills', 'portfolios', 'reviewsReceived', 'reviewsReceived.reviewer'))
         ]);
     }
 
@@ -299,24 +327,71 @@ class AuthController extends Controller
             return response()->json(['message' => 'No user found with that email address.'], 404);
         }
 
-        // Generate a random 6-character code/token
-        $token = strtoupper(Str::random(6));
+        // Generate a random cryptographically secure 6-digit code
+        $code = (string)random_int(100000, 999999);
 
-        // Save token to password_resets table
+        // Save token to password_reset_tokens table
         DB::table('password_reset_tokens')->updateOrInsert(
             ['email' => $user->email],
             [
-                'token' => Hash::make($token),
+                'token' => Hash::make($code),
                 'created_at' => Carbon::now()
             ]
         );
 
-        // Log token locally (since it is a mock environment/PFE)
-        \Illuminate\Support\Facades\Log::info("Password reset code for {$user->email}: {$token}");
+        // Highly professional HTML email log for debugging/PFE demo
+        $emailHtml = "\n" . str_repeat('=', 80) . "\n" .
+            "📧 EMAIL SENT TO: {$user->email}\n" .
+            "📝 SUBJECT: Tayssir - Réinitialisation de votre mot de passe\n" .
+            str_repeat('-', 80) . "\n" .
+            "<!DOCTYPE html>\n" .
+            "<html>\n" .
+            "<head>\n" .
+            "    <meta charset='utf-8'>\n" .
+            "    <style>\n" .
+            "        .email-body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; padding: 40px 10px; margin: 0; }\n" .
+            "        .email-card { max-width: 580px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); border: 1px solid #e5e7eb; overflow: hidden; }\n" .
+            "        .email-header { background: linear-gradient(135deg, #1e3a8a, #2563eb); padding: 30px; text-align: center; color: #ffffff; }\n" .
+            "        .email-logo { font-size: 28px; font-weight: 800; letter-spacing: 1px; color: #ffffff; text-decoration: none; text-shadow: 0 2px 4px rgba(0,0,0,0.1); }\n" .
+            "        .email-logo span { color: #38bdf8; }\n" .
+            "        .email-content { padding: 40px 30px; color: #1f2937; line-height: 1.7; }\n" .
+            "        .greeting { font-size: 18px; font-weight: 700; color: #111827; margin-bottom: 16px; }\n" .
+            "        .instructions { font-size: 15px; color: #4b5563; margin-bottom: 24px; }\n" .
+            "        .code-container { text-align: center; margin: 35px 0; }\n" .
+            "        .code-box { font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #1e3a8a; background-color: #eff6ff; padding: 18px 40px; border-radius: 10px; border: 2px dashed #3b82f6; display: inline-block; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); font-family: monospace; }\n" .
+            "        .warning-text { font-size: 13px; color: #ef4444; background-color: #fef2f2; border-left: 4px solid #ef4444; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px; }\n" .
+            "        .footer { text-align: center; font-size: 12px; color: #9ca3af; background-color: #f9fafb; padding: 25px 20px; border-top: 1px solid #e5e7eb; }\n" .
+            "    </style>\n" .
+            "</head>\n" .
+            "<body>\n" .
+            "    <div class='email-body'>\n" .
+            "        <div class='email-card'>\n" .
+            "            <div class='email-header'>\n" .
+            "                <div class='email-logo'>TAYSSIR<span>.</span></div>\n" .
+            "            </div>\n" .
+            "            <div class='email-content'>\n" .
+            "                <div class='greeting'>Bonjour {$user->first_name} {$user->last_name},</div>\n" .
+            "                <div class='instructions'>Nous avons reçu une demande de réinitialisation de mot de passe pour votre compte sur <strong>Tayssir</strong>. Veuillez saisir le code de validation sécurisé ci-dessous sur l'interface de l'application pour définir votre nouveau mot de passe.</div>\n" .
+            "                <div class='code-container'>\n" .
+            "                    <div class='code-box'>{$code}</div>\n" .
+            "                </div>\n" .
+            "                <div class='warning-text'><strong>Attention :</strong> Ce code de réinitialisation est strictement confidentiel et expirera automatiquement dans <strong>15 minutes</strong>. Si vous n'avez pas initié cette action, vous pouvez ignorer cet e-mail en toute sécurité.</div>\n" .
+            "                <div>L'équipe de support Tayssir</div>\n" .
+            "            </div>\n" .
+            "            <div class='footer'>\n" .
+            "                <p>&copy; " . date('Y') . " Tayssir Freelance. Tous droits réservés.</p>\n" .
+            "            </div>\n" .
+            "        </div>\n" .
+            "    </div>\n" .
+            "</body>\n" .
+            "</html>\n" .
+            str_repeat('=', 80) . "\n";
+
+        \Illuminate\Support\Facades\Log::info($emailHtml);
 
         return response()->json([
             'message' => 'Password reset code logged successfully.',
-            'reset_code' => $token // Returning the code directly for easy testing in mock/PFE frontend
+            'reset_code' => $code // Returning the code directly for easy testing in mock/PFE frontend
         ]);
     }
 
@@ -335,6 +410,11 @@ class AuthController extends Controller
 
         if (!$reset || !Hash::check($request->token, $reset->token)) {
             return response()->json(['message' => 'Invalid reset token or email address.'], 422);
+        }
+
+        // Enforce strict 15-minute expiration
+        if (Carbon::parse($reset->created_at)->addMinutes(15)->isPast()) {
+            return response()->json(['message' => 'The reset code has expired.'], 422);
         }
 
         $user = User::where('email', $request->email)->first();
@@ -378,8 +458,82 @@ class AuthController extends Controller
             $query->where('city', $request->city);
         }
 
-        $freelancers = $query->with(['skills', 'studentVerification', 'portfolios', 'reviewsReceived', 'reviewsReceived.reviewer'])->latest()->get();
+        $query->with(['skills', 'studentVerification', 'portfolios', 'reviewsReceived', 'reviewsReceived.reviewer'])
+            ->withCount(['reviewsReceived', 'contractsAsStudent as completed_projects_count' => function ($q) {
+                $q->where('status', 'completed');
+            }]);
+
+        if ($request->boolean('top')) {
+            $freelancers = $query->get()->sortByDesc(function ($user) {
+                return $user->reviewsReceived->avg('rating') ?? 0;
+            })->take(12)->values();
+        } else {
+            $freelancers = $query->latest()->get();
+        }
+
         return UserResource::collection($freelancers);
+    }
+
+    /**
+     * Public platform statistics for landing page
+     */
+    public function platformStats()
+    {
+        $totalStudents = User::where('role', 'student')->where('status', 'active')->count();
+        $totalClients = User::where('role', 'client')->count();
+        $totalProjects = Contract::where('status', 'completed')->count();
+        $avgRating = Review::avg('rating');
+        $satisfactionRate = $avgRating ? round($avgRating, 1) : 0;
+
+        $topFreelancers = User::where('role', 'student')
+            ->where('status', 'active')
+            ->with(['skills', 'reviewsReceived'])
+            ->withCount(['reviewsReceived', 'contractsAsStudent as completed_projects_count' => function ($q) {
+                $q->where('status', 'completed');
+            }])
+            ->get()
+            ->sortByDesc(fn ($u) => $u->reviewsReceived->avg('rating') ?? 0)
+            ->take(6)
+            ->values();
+
+        $topRated = User::where('role', 'student')
+            ->where('status', 'active')
+            ->with(['skills', 'reviewsReceived'])
+            ->withCount('reviewsReceived')
+            ->get()
+            ->filter(fn ($u) => $u->reviews_count > 0)
+            ->sortByDesc(fn ($u) => $u->reviewsReceived->avg('rating') ?? 0)
+            ->take(6)
+            ->values();
+
+        $recentProjects = Contract::where('status', 'completed')
+            ->with(['mission:id,title,category_id', 'mission.category:id,name', 'student:id,first_name,last_name,avatar'])
+            ->latest()
+            ->take(6)
+            ->get()
+            ->map(function ($contract) {
+                return [
+                    'id' => $contract->id,
+                    'title' => $contract->mission?->title,
+                    'category' => $contract->mission?->category?->name,
+                    'student_name' => $contract->student
+                        ? $contract->student->first_name . ' ' . $contract->student->last_name
+                        : null,
+                    'student_avatar' => \App\Support\MediaHelper::url($contract->student?->avatar),
+                    'amount' => (float) $contract->amount,
+                    'completed_at' => $contract->updated_at?->diffForHumans(),
+                ];
+            });
+
+        return response()->json([
+            'total_students' => $totalStudents,
+            'total_clients' => $totalClients,
+            'total_projects' => $totalProjects,
+            'satisfaction_rate' => $satisfactionRate,
+            'top_freelancers' => UserResource::collection($topFreelancers),
+            'top_rated' => UserResource::collection($topRated),
+            'recent_projects' => $recentProjects,
+        ]);
     }
 
     /**

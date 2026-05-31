@@ -14,7 +14,8 @@ class ApplicationRequest extends FormRequest
     {
         return [
             'proposal' => 'required|string|min:10',
-            'proposed_price' => 'required|numeric|min:10'
+            'proposed_price' => 'required|numeric|min:10',
+            'estimated_days' => 'nullable|integer|min:1|max:365',
         ];
     }
 }

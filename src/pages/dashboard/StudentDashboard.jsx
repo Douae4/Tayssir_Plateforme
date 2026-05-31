@@ -1,14 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { CheckCircle, Clock, User, Search, Briefcase, DollarSign, Star, Link, Lightbulb, AlertCircle } from 'lucide-react';
+import { CheckCircle, Clock, User, Search, Briefcase, DollarSign, Star, Link, Lightbulb, AlertCircle, Hourglass, XCircle, Rocket, GraduationCap } from 'lucide-react';
 import { DashboardLayout } from './DashboardLayout';
 import { C } from '../../constants/theme';
 import { Btn } from '../../components/ui/Btn';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
+import { useLanguage } from '../../context/LanguageContext';
+import { DisputeModal } from '../../components/ui/DisputeModal';
 
 export const StudentDashboard = ({ onNavigate, user, setUser }) => {
+  const { t } = useLanguage();
   const [contracts, setContracts] = useState([]);
+  const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [disputeContract, setDisputeContract] = useState(null);
 
   const syncProfile = async () => {
     try {
@@ -54,9 +59,26 @@ export const StudentDashboard = ({ onNavigate, user, setUser }) => {
     }
   };
 
+  const fetchApplications = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      const response = await fetch('http://localhost:8000/api/my-applications', {
+        headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${token}` },
+      });
+      if (response.ok) {
+        const res = await response.json();
+        setApplications(res.applications || []);
+      }
+    } catch (err) {
+      console.error('Failed to fetch applications:', err);
+    }
+  };
+
   useEffect(() => {
     syncProfile();
     fetchContracts();
+    fetchApplications();
   }, []);
 
   if (loading) {
@@ -76,9 +98,16 @@ export const StudentDashboard = ({ onNavigate, user, setUser }) => {
   // Stats computation
   const activeOrders = contracts.filter(c => ['active', 'delivered', 'disputed'].includes(c.status)).length;
   const totalGains = contracts.filter(c => c.status === 'completed').reduce((sum, c) => sum + parseFloat(c.amount || 0), 0);
-  const ratingStr = "4.8"; // Default dynamic rating or fallback
+  const ratingStr = user?.rating ? String(user.rating) : '—';
+  const newApplicationUpdates = applications.filter((a) => ['accepted', 'rejected'].includes(a.status)).length;
 
   const isNewStudent = contracts.length === 0;
+
+  const statusBadge = (status) => {
+    if (status === 'accepted') return { label: 'Acceptée', color: '#10b981', bg: '#d1fae5' };
+    if (status === 'rejected') return { label: 'Rejetée', color: '#ef4444', bg: '#fee2e2' };
+    return { label: 'En attente', color: '#d97706', bg: '#fef3c7' };
+  };
 
   return (
     <DashboardLayout activeMenu="dashboard" onNavigate={onNavigate} role="student">
@@ -103,7 +132,7 @@ export const StudentDashboard = ({ onNavigate, user, setUser }) => {
               boxShadow: 'var(--shadow-sm)'
             }}>
               <div>
-                <span>⏳ </span>
+                <Hourglass size={16} style={{ color: '#d97706', verticalAlign: 'middle', marginRight: '6px' }} />
                 <strong>Vérification en cours :</strong> Vos justificatifs sont en cours d'examen par notre équipe de modération.
               </div>
               <button 
@@ -130,7 +159,7 @@ export const StudentDashboard = ({ onNavigate, user, setUser }) => {
               boxShadow: 'var(--shadow-sm)'
             }}>
               <div>
-                <span>❌ </span>
+                <XCircle size={16} style={{ color: '#dc2626', verticalAlign: 'middle', marginRight: '6px' }} />
                 <strong>Vérification refusée :</strong> Vos justificatifs ont été rejetés. Veuillez soumettre à nouveau des documents valides.
               </div>
               <button 
@@ -138,6 +167,40 @@ export const StudentDashboard = ({ onNavigate, user, setUser }) => {
                 style={{ backgroundColor: '#ef4444', color: 'white', border: 'none', padding: '0.4rem 0.8rem', borderRadius: 'var(--radius-sm)', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}
               >
                 Soumettre à nouveau
+              </button>
+            </div>
+          )}
+
+          {applications.length > 0 && (
+            <div style={{ backgroundColor: 'var(--color-surface)', padding: '1.5rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--color-text-main)', margin: 0 }}>Mes Candidatures</h3>
+                {newApplicationUpdates > 0 && (
+                  <span style={{ backgroundColor: '#2563eb', color: 'white', fontSize: '0.7rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: 'var(--radius-full)' }}>
+                    {applications.filter((a) => a.status !== 'pending').length} mise(s) à jour
+                  </span>
+                )}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {applications.slice(0, 5).map((app) => {
+                  const st = statusBadge(app.status);
+                  return (
+                    <div key={app.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.85rem', backgroundColor: 'var(--color-bg)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--color-text-main)' }}>{app.mission?.title || 'Mission'}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                          {app.proposed_price} MAD{app.estimated_days ? ` • ${app.estimated_days} jours` : ''} • {app.created_at}
+                        </div>
+                      </div>
+                      <span style={{ backgroundColor: st.bg, color: st.color, padding: '0.25rem 0.75rem', borderRadius: 'var(--radius-full)', fontSize: '0.75rem', fontWeight: 800 }}>
+                        {st.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <button onClick={() => onNavigate('marketplace')} style={{ marginTop: '1rem', background: 'none', border: 'none', color: '#2563eb', fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem' }}>
+                Voir toutes les missions →
               </button>
             </div>
           )}
@@ -153,7 +216,7 @@ export const StudentDashboard = ({ onNavigate, user, setUser }) => {
               fontWeight: 600,
               boxShadow: 'var(--shadow-sm)'
             }}>
-              <span>🚀 </span>
+              <Rocket size={16} style={{ color: '#047857', verticalAlign: 'middle', marginRight: '6px' }} />
               <strong>Compte activé !</strong> Votre statut étudiant a été vérifié. Vous disposez de l'accès complet pour postuler et échanger.
             </div>
           )}
@@ -172,10 +235,10 @@ export const StudentDashboard = ({ onNavigate, user, setUser }) => {
               alignItems: 'center',
               gap: '1.5rem'
             }}>
-              <span style={{ fontSize: '4.5rem', display: 'block', animation: 'float 3s ease-in-out infinite' }}>🎓</span>
+              <GraduationCap size={64} style={{ color: 'var(--color-primary)', display: 'block', animation: 'float 3s ease-in-out infinite' }} />
               <div>
                 <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--color-text-main)', margin: '0 0 0.5rem 0' }}>
-                  Welcome! You haven't started any activities yet.
+                  {t('no_projects_student')}
                 </h2>
                 <p style={{ fontSize: '0.95rem', color: 'var(--color-text-muted)', maxWidth: '600px', margin: '0 auto', lineHeight: 1.6 }}>
                   Bienvenue sur votre espace étudiant. Votre profil est prêt, mais vous n'avez pas encore postulé à des offres ou débuté de mission contractuelle.
@@ -314,9 +377,19 @@ export const StudentDashboard = ({ onNavigate, user, setUser }) => {
                           <td style={{ padding: '12px 10px', color: 'var(--color-text-muted)' }}>{c.client?.first_name} {c.client?.last_name}</td>
                           <td style={{ padding: '12px 10px', fontWeight: 800, color: 'var(--color-primary)' }}>{c.amount} DH</td>
                           <td style={{ padding: '12px 10px' }}>
-                            <Badge color={c.status === 'completed' ? 'green' : c.status === 'active' ? 'blue' : 'amber'}>
-                              {c.status === 'completed' ? 'Complété' : c.status === 'active' ? 'En cours' : c.status}
-                            </Badge>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', alignItems: 'flex-start' }}>
+                              <Badge color={c.status === 'completed' ? 'green' : c.status === 'active' ? 'blue' : 'amber'}>
+                                {c.status === 'completed' ? 'Complété' : c.status === 'active' ? 'En cours' : c.status}
+                              </Badge>
+                              {['active', 'delivered'].includes(c.status) && (
+                                <button
+                                  onClick={() => setDisputeContract(c)}
+                                  style={{ padding: '0.2rem 0.5rem', backgroundColor: 'transparent', color: '#ef4444', border: '1px solid #ef4444', borderRadius: 'var(--radius-sm)', fontSize: '0.65rem', fontWeight: 700, cursor: 'pointer' }}
+                                >
+                                  Réclamation
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -431,6 +504,13 @@ export const StudentDashboard = ({ onNavigate, user, setUser }) => {
         </div>
 
       </div>
+      {disputeContract && (
+        <DisputeModal
+          contract={disputeContract}
+          onClose={() => setDisputeContract(null)}
+          onSuccess={() => fetchContracts()}
+        />
+      )}
     </DashboardLayout>
   );
 };

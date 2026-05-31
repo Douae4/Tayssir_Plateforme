@@ -26,11 +26,12 @@ export const DashboardLayout = ({ children, activeMenu, onNavigate, role = 'stud
   let menuItems = [];
   if (role === 'admin') {
     menuItems = [
-      { id: 'settings', icon: Settings, label: "Paramètres" },
+      { id: 'admin-dashboard', icon: BarChart3, label: "Dashboard" },
       { id: 'admin-verifications', icon: CheckSquare, label: "Vérifications" },
       { id: 'admin-users', icon: Users, label: "Utilisateurs" },
       { id: 'admin-litiges', icon: Scale, label: "Litiges" },
       { id: 'admin-revenus', icon: DollarSign, label: "Revenus" },
+      { id: 'settings', icon: Settings, label: "Paramètres" },
     ];
   } else if (role === 'client') {
     menuItems = [

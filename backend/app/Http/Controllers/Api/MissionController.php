@@ -9,10 +9,12 @@ use App\Models\Contract;
 use App\Http\Requests\MissionRequest;
 use App\Http\Requests\ApplicationRequest;
 use App\Http\Resources\MissionResource;
+use App\Http\Resources\ApplicationResource;
 use App\Http\Resources\ContractResource;
 use App\Services\WalletService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Exception;
 
 class MissionController extends Controller
@@ -83,6 +85,18 @@ class MissionController extends Controller
         }
 
         $validated = $request->validated();
+
+        if ($request->hasFile('image')) {
+            $validated['image'] = $request->file('image')->store('missions', 'public');
+        }
+
+        if (isset($validated['required_skills']) && is_string($validated['required_skills'])) {
+            $decoded = json_decode($validated['required_skills'], true);
+            $validated['required_skills'] = is_array($decoded) ? $decoded : [];
+        }
+
+        $validated['status'] = 'open';
+
         $mission = $request->user()->missions()->create($validated);
 
         return new MissionResource($mission->load(['client', 'category']));
@@ -108,6 +122,14 @@ class MissionController extends Controller
         }
 
         $validated = $request->validated();
+
+        if ($request->hasFile('image')) {
+            if ($mission->image) {
+                Storage::disk('public')->delete($mission->image);
+            }
+            $validated['image'] = $request->file('image')->store('missions', 'public');
+        }
+
         $mission->update($validated);
 
         return new MissionResource($mission->load(['client', 'category']));
@@ -140,9 +162,9 @@ class MissionController extends Controller
             return response()->json(['message' => 'This mission is no longer accepting applications.'], 400);
         }
 
-        // Check if student is active/verified
-        if ($request->user()->status !== 'active') {
-            return response()->json(['message' => 'Your student profile must be verified by an admin before applying.'], 403);
+        // Check if student is suspended
+        if ($request->user()->status === 'suspended') {
+            return response()->json(['message' => 'Your student profile is suspended.'], 403);
         }
 
         // Check if already applied
@@ -160,6 +182,7 @@ class MissionController extends Controller
             'student_id' => $request->user()->id,
             'proposal' => $validated['proposal'],
             'proposed_price' => $validated['proposed_price'],
+            'estimated_days' => $validated['estimated_days'] ?? null,
             'status' => 'pending'
         ]);
 
@@ -178,10 +201,13 @@ class MissionController extends Controller
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
-        $applications = $mission->applications()->with('student.skills')->latest()->get();
+        $applications = $mission->applications()
+            ->with(['student.skills', 'student.studentVerification'])
+            ->latest()
+            ->get();
 
         return response()->json([
-            'applications' => $applications
+            'applications' => ApplicationResource::collection($applications),
         ]);
     }
 
@@ -261,5 +287,42 @@ class MissionController extends Controller
         $application->update(['status' => 'rejected']);
 
         return response()->json(['message' => 'Application rejected successfully.']);
+    }
+
+    /**
+     * List current student's mission applications with status
+     */
+    public function myApplications(Request $request)
+    {
+        if ($request->user()->role !== 'student') {
+            return response()->json(['message' => 'Only students can view their applications.'], 403);
+        }
+
+        $applications = MissionApplication::where('student_id', $request->user()->id)
+            ->with(['mission.category', 'mission.client:id,first_name,last_name,company_name'])
+            ->latest()
+            ->get()
+            ->map(function ($app) {
+                return [
+                    'id' => $app->id,
+                    'status' => $app->status,
+                    'proposal' => $app->proposal,
+                    'proposed_price' => (float) $app->proposed_price,
+                    'estimated_days' => $app->estimated_days,
+                    'created_at' => $app->created_at->diffForHumans(),
+                    'mission' => $app->mission ? [
+                        'id' => $app->mission->id,
+                        'title' => $app->mission->title,
+                        'status' => $app->mission->status,
+                        'budget' => (float) $app->mission->budget,
+                        'category' => $app->mission->category?->name,
+                        'client_name' => $app->mission->client
+                            ? $app->mission->client->first_name . ' ' . $app->mission->client->last_name
+                            : null,
+                    ] : null,
+                ];
+            });
+
+        return response()->json(['applications' => $applications]);
     }
 }

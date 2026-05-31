@@ -231,7 +231,31 @@ export const AdminLitiges = () => {
                   <div style={{ fontSize: '0.9rem', color: 'var(--color-text-main)', lineHeight: '1.4' }}>
                     "{selectedDispute.reason}"
                   </div>
+                  {selectedDispute.category && (
+                    <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '0.5rem', fontWeight: 700 }}>
+                      Catégorie : {selectedDispute.category}
+                    </div>
+                  )}
                 </div>
+
+                {selectedDispute.attachments?.length > 0 && (
+                  <div style={{ backgroundColor: 'var(--color-bg)', padding: '1rem', borderRadius: 'var(--radius-md)', margin: '0 0 1rem 0', border: '1px solid var(--color-border)' }}>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--color-text-muted)', marginBottom: '0.75rem' }}>Pièces jointes ({selectedDispute.attachments.length})</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      {selectedDispute.attachments.map((path, idx) => (
+                        <a
+                          key={idx}
+                          href={`http://localhost:8000/storage/${path}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ fontSize: '0.85rem', color: 'var(--color-primary)', fontWeight: 700 }}
+                        >
+                          📎 Pièce jointe {idx + 1}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Resolution buttons */}
                 {selectedDispute.status === 'open' ? (

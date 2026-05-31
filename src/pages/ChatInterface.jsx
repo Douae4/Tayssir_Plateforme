@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { MessageSquare } from 'lucide-react';
+import { Alert } from '../components/ui/Alert';
 import { C } from '../constants/theme';
+import { Avatar } from '../components/ui/Avatar';
 
 export const ChatInterface = ({ onNavigate, activeConversationId, setActiveConversationId, user }) => {
   const [conversations, setConversations] = useState([]);
@@ -198,7 +201,7 @@ export const ChatInterface = ({ onNavigate, activeConversationId, setActiveConve
         <div style={{ flex: 1, overflowY: 'auto', padding: '0.5rem 0' }}>
           {conversations.length === 0 ? (
             <div style={{ padding: '2rem 1.5rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
-              <span style={{ fontSize: '2rem', display: 'block', marginBottom: '0.5rem' }}>💬</span>
+              <MessageSquare size={32} style={{ color: 'var(--color-text-light)', marginBottom: '0.5rem' }} />
               Aucune discussion en cours.<br/>Visitez le profil d'un talent ou d'un client pour commencer.
             </div>
           ) : (
@@ -222,14 +225,11 @@ export const ChatInterface = ({ onNavigate, activeConversationId, setActiveConve
                   }}
                 >
                   <div style={{ position: 'relative' }}>
-                    <div style={{ 
-                      width: '44px', height: '44px', borderRadius: '50%', 
-                      backgroundColor: otherUser.role === 'client' ? '#0284c7' : '#0d9488', 
-                      color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                      fontSize: '1.15rem', fontWeight: 800 
-                    }}>
-                      {initials}
-                    </div>
+                    <Avatar 
+                      src={otherUser.avatar} 
+                      name={otherUser.name} 
+                      size={44} 
+                    />
                   </div>
                   <div style={{ flex: 1, overflow: 'hidden' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
@@ -261,14 +261,11 @@ export const ChatInterface = ({ onNavigate, activeConversationId, setActiveConve
             {/* Chat Header */}
             <div style={{ padding: '1rem 2rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--color-surface)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ 
-                  width: '44px', height: '44px', borderRadius: '50%', 
-                  backgroundColor: activeConversation.other_user?.role === 'client' ? '#0284c7' : '#0d9488', 
-                  color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                  fontSize: '1.15rem', fontWeight: 800 
-                }}>
-                  {activeConversation.other_user?.name.split(" ").map(n => n[0]).join("").toUpperCase().substring(0, 2)}
-                </div>
+                <Avatar 
+                  src={activeConversation.other_user?.avatar} 
+                  name={activeConversation.other_user?.name} 
+                  size={44} 
+                />
                 <div>
                   <div style={{ fontSize: '1.125rem', fontWeight: 800, color: 'var(--color-text-main)' }}>
                     {activeConversation.other_user?.name}
@@ -282,8 +279,10 @@ export const ChatInterface = ({ onNavigate, activeConversationId, setActiveConve
 
             {/* Verification Alert Banner for Students */}
             {isStudentUnverified && (
-              <div style={{ padding: '0.75rem 2rem', backgroundColor: 'var(--color-danger-bg)', borderBottom: '1px solid var(--color-border)', fontSize: '0.85rem', color: 'var(--color-danger)', fontWeight: 600 }}>
-                ⚠️ Votre compte étudiant est en attente de vérification. Vous ne pouvez pas envoyer de messages.
+              <div style={{ padding: '0.75rem 2rem', borderBottom: '1px solid var(--color-border)' }}>
+                <Alert type="warning" style={{ margin: 0 }}>
+                  Votre compte étudiant est en attente de vérification. Vous ne pouvez pas envoyer de messages.
+                </Alert>
               </div>
             )}
 
@@ -294,53 +293,53 @@ export const ChatInterface = ({ onNavigate, activeConversationId, setActiveConve
                   Aucun message dans cette conversation. Envoyez un premier message !
                 </div>
               ) : (
-                messages.map((m) => {
+                [...messages].reverse().map((m, index, reversedArray) => {
                   const isMe = m.sender_id === user?.id;
-                  const time = new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                  const isConsecutive = index > 0 && reversedArray[index - 1].sender_id === m.sender_id;
+                  
+                  const formattedTimestamp = new Date(m.created_at).toLocaleDateString('fr-FR', {
+                    day: 'numeric',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  });
 
                   return (
                     <div 
                       key={m.id} 
                       style={{ 
                         display: 'flex', 
-                        gap: '0.75rem', 
-                        alignItems: 'flex-start', 
                         alignSelf: isMe ? 'flex-end' : 'flex-start', 
-                        flexDirection: isMe ? 'row-reverse' : 'row' 
+                        marginTop: isConsecutive ? '4px' : '14px',
+                        maxWidth: '70%',
+                        flexDirection: 'column',
+                        alignItems: isMe ? 'flex-end' : 'flex-start'
                       }}
                     >
                       <div style={{ 
-                        width: '32px', height: '32px', borderRadius: '50%', 
-                        backgroundColor: isMe ? 'var(--color-primary)' : '#cbd5e1', 
-                        color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                        fontSize: '0.85rem', fontWeight: 800 
+                        backgroundColor: isMe ? '#2563eb' : 'var(--color-surface)', 
+                        color: isMe ? 'white' : 'var(--color-text-main)', 
+                        padding: '0.85rem 1.15rem', 
+                        borderRadius: isMe 
+                          ? '16px 16px 4px 16px' 
+                          : '16px 16px 16px 4px', 
+                        border: isMe ? 'none' : '1px solid var(--color-border)', 
+                        fontSize: '0.875rem', 
+                        lineHeight: 1.5, 
+                        boxShadow: 'var(--shadow-sm)',
+                        wordBreak: 'break-word'
                       }}>
-                        {isMe ? 'M' : (activeConversation.other_user?.name?.[0] || 'O')}
+                        {m.message}
+                        {m.attachment && (
+                          <div style={{ marginTop: '0.5rem', borderTop: isMe ? '1px solid rgba(255,255,255,0.2)' : '1px solid var(--color-border)', paddingTop: '0.5rem' }}>
+                            <a href={m.attachment} target="_blank" rel="noreferrer" style={{ color: isMe ? 'white' : 'var(--color-primary)', fontWeight: 700, fontSize: '0.75rem', textDecoration: 'underline' }}>
+                              📎 Pièce jointe
+                            </a>
+                          </div>
+                        )}
                       </div>
-                      <div>
-                        <div style={{ 
-                          backgroundColor: isMe ? 'var(--color-primary)' : 'var(--color-surface)', 
-                          color: isMe ? 'white' : 'var(--color-text-main)', 
-                          padding: '0.85rem 1.15rem', 
-                          borderRadius: isMe ? 'var(--radius-lg) 0 var(--radius-lg) var(--radius-lg)' : '0 var(--radius-lg) var(--radius-lg) var(--radius-lg)', 
-                          border: isMe ? 'none' : '1px solid var(--color-border)', 
-                          fontSize: '0.875rem', 
-                          lineHeight: 1.5, 
-                          maxWidth: '500px',
-                          boxShadow: 'var(--shadow-sm)'
-                        }}>
-                          {m.message}
-                          {m.attachment && (
-                            <div style={{ marginTop: '0.5rem', borderTop: isMe ? '1px solid rgba(255,255,255,0.2)' : '1px solid var(--color-border)', paddingTop: '0.5rem' }}>
-                              <a href={m.attachment} target="_blank" rel="noreferrer" style={{ color: isMe ? 'white' : 'var(--color-primary)', fontWeight: 700, fontSize: '0.75rem', textDecoration: 'underline' }}>
-                                📎 Pièce jointe
-                              </a>
-                            </div>
-                          )}
-                        </div>
-                        <div style={{ fontSize: '0.65rem', color: 'var(--color-text-light)', marginTop: '0.25rem', textAlign: isMe ? 'right' : 'left' }}>
-                          {time}
-                        </div>
+                      <div style={{ fontSize: '0.65rem', color: 'var(--color-text-light)', marginTop: '0.25rem', padding: '0 4px', textAlign: isMe ? 'right' : 'left' }}>
+                        {formattedTimestamp}
                       </div>
                     </div>
                   );
@@ -401,7 +400,7 @@ export const ChatInterface = ({ onNavigate, activeConversationId, setActiveConve
           </>
         ) : (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', backgroundColor: 'var(--color-bg)' }}>
-            <span style={{ fontSize: '4rem', marginBottom: '1rem' }}>💬</span>
+            <MessageSquare size={48} style={{ color: 'var(--color-text-light)', marginBottom: '1rem' }} />
             <div style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--color-text-main)', marginBottom: '0.5rem' }}>
               Messagerie TAYSSIR
             </div>

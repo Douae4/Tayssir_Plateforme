@@ -17,8 +17,10 @@ class MissionRequest extends FormRequest
             'title' => 'required|string|max:255',
             'description' => 'required|string',
             'budget' => 'required|numeric|min:10',
-            'deadline' => 'required|date|after:today',
-            'experience_level' => 'required|in:beginner,intermediate,expert'
+            'deadline' => 'required|date|after_or_equal:today',
+            'experience_level' => 'required|in:beginner,intermediate,expert',
+            'required_skills' => 'nullable',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120'
         ];
     }
 }

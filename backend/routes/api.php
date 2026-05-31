@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\WalletController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\PlatformConfigController;
 
 /*
 |--------------------------------------------------------------------------
@@ -23,8 +24,15 @@ Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
 });
-Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
-Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,10');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:3,10');
+Route::get('/stats', [AuthController::class, 'platformStats']);
+Route::get('/missions', [MissionController::class, 'index']);
+Route::get('/missions/{mission}', [MissionController::class, 'show']);
+Route::get('/freelancers', [AuthController::class, 'listFreelancers']);
+Route::get('/freelancers/{id}', [AuthController::class, 'showFreelancer']);
+Route::get('/platform/config', [PlatformConfigController::class, 'publicConfig']);
+Route::post('/contact', [PlatformConfigController::class, 'contact'])->middleware('throttle:10,1');
 
 // Sanctum Protected Routes
 Route::middleware('auth:sanctum')->group(function () {
@@ -34,8 +42,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/profile', [AuthController::class, 'updateProfile']);
     Route::put('/settings', [AuthController::class, 'updateSettings']);
-    Route::get('/freelancers', [AuthController::class, 'listFreelancers']);
-    Route::get('/freelancers/{id}', [AuthController::class, 'showFreelancer']);
     Route::post('/portfolios', [\App\Http\Controllers\Api\PortfolioController::class, 'store']);
     Route::delete('/portfolios/{portfolio}', [\App\Http\Controllers\Api\PortfolioController::class, 'destroy']);
 
@@ -43,9 +49,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/verification/submit', [AuthController::class, 'submitVerification']);
     Route::get('/verifications/file/{type}/{filename}', [AuthController::class, 'getVerificationFile']);
 
-    // Marketplace / Missions (Read-only for all logged users)
-    Route::get('/missions', [MissionController::class, 'index']);
-    Route::get('/missions/{mission}', [MissionController::class, 'show']);
+    // Marketplace / Missions (Write & apply)
 
     // Client-Specific Missions Actions
     Route::middleware('role:client')->group(function () {
@@ -63,6 +67,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Student-Specific Missions Actions
     Route::middleware('role:student')->group(function () {
         Route::post('/missions/{mission}/apply', [MissionController::class, 'apply']);
+        Route::get('/my-applications', [MissionController::class, 'myApplications']);
         
         // Deliverables
         Route::post('/contracts/{contract}/deliver', [ContractController::class, 'deliver']);
@@ -80,6 +85,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/wallet', [WalletController::class, 'index']);
     Route::post('/wallet/deposit', [WalletController::class, 'deposit']); // simulated deposit gate
     Route::post('/wallet/withdraw', [WalletController::class, 'requestWithdrawal']);
+
+    // Notifications System
+    Route::get('/notifications', [\App\Http\Controllers\Api\NotificationController::class, 'index']);
+    Route::post('/notifications/{notification}/read', [\App\Http\Controllers\Api\NotificationController::class, 'markAsRead']);
+    Route::post('/notifications/read-all', [\App\Http\Controllers\Api\NotificationController::class, 'markAllAsRead']);
 
     // Messaging & Conversation Thread
     Route::get('/conversations', [MessageController::class, 'index']);

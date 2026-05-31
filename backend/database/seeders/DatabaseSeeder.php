@@ -45,7 +45,7 @@ class DatabaseSeeder extends Seeder
             [
                 'first_name' => 'Admin',
                 'last_name' => 'Tayssir',
-                'password' => Hash::make('admin123'),
+                'password' => Hash::make('Admin123'),
                 'role' => 'admin',
                 'phone' => '+212600000000',
                 'status' => 'active',
@@ -113,5 +113,8 @@ class DatabaseSeeder extends Seeder
                 'verification_status' => 'pending',
             ]
         );
+
+        $this->call(StudentProfilesSeeder::class);
+        $this->call(DemoMissionsSeeder::class);
     }
 }
