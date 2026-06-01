@@ -21,6 +21,6 @@ class MissionPolicy
 
     public function apply(User $user, Mission $mission): bool
     {
-        return $user->role === 'student' && $user->status === 'active';
+        return $user->role === 'student' && in_array($user->status, ['active', 'pending']);
     }
 }

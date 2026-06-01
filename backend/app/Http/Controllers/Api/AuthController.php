@@ -543,8 +543,9 @@ class AuthController extends Controller
     {
         $query = User::where('role', 'student');
 
-        if ($request->user() && $request->user()->role === 'admin') {
-            // Admin can see any freelancer regardless of status
+        if ($request->user() && ($request->user()->role === 'admin' || $request->user()->role === 'client' || $request->user()->id == $id)) {
+            // Admin, clients, and the student themselves can see pending/active profiles
+            $query->whereIn('status', ['active', 'pending']);
         } else {
             $query->where('status', 'active');
         }

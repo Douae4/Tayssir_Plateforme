@@ -7,20 +7,16 @@ import { useLanguage } from '../context/LanguageContext';
 import { Avatar } from '../components/ui/Avatar';
 import { VerifiedBadge, VerificationStatusBadge } from '../components/ui/VerifiedBadge';
 import { viewSecureFile } from '../utils/fileViewer';
+import { resolveMediaUrl } from '../utils/media';
 
-const BACKEND_URL = 'http://localhost:8000';
 
-const normalizeImageUrl = (url) => {
-  if (!url) return null;
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  return `${BACKEND_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-};
 
 export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfile = false, setActiveConversationId }) => {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('about'); // 'about' | 'notifications' | 'chat'
   const [profileUser, setProfileUser] = useState(user);
   const [loading, setLoading] = useState(true);
+  const [hoveredPort, setHoveredPort] = useState(null);
 
   const fetchProfile = async () => {
     try {
@@ -208,12 +204,29 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
             <div style={{ flex: 1, minWidth: '250px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
-                  <h1 style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--color-text-main)', margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <h1 style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--color-text-main)', margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                     {getFullName()} 
                     {profileUser?.role === 'student' && (
-                      (profileUser?.student_verification?.verification_status === 'approved' || profileUser?.status === 'active')
-                        ? <VerifiedBadge size="md" />
-                        : <VerificationStatusBadge status={profileUser?.student_verification?.verification_status || 'pending'} />
+                      <>
+                        {(profileUser?.student_verification?.verification_status === 'approved' || profileUser?.status === 'active')
+                          ? <VerifiedBadge size="md" />
+                          : <VerificationStatusBadge status={profileUser?.student_verification?.verification_status || 'pending'} />
+                        }
+                        {(() => {
+                          const level = profileUser?.experience_level || 'beginner';
+                          const map = {
+                            beginner: { label: 'Junior', bg: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe' },
+                            intermediate: { label: 'Confirmé', bg: '#f5f3ff', color: '#7c3aed', border: '1px solid #ddd6fe' },
+                            expert: { label: 'Expert', bg: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' },
+                          };
+                          const cfg = map[level] || map.beginner;
+                          return (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', padding: '0.2rem 0.55rem', borderRadius: 'var(--radius-full)', backgroundColor: cfg.bg, color: cfg.color, border: cfg.border, fontSize: '0.65rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                              {cfg.label}
+                            </span>
+                          );
+                        })()}
+                      </>
                     )}
                   </h1>
                   <p style={{ fontSize: '0.95rem', color: 'var(--color-text-muted)', margin: '0 0 1rem 0', fontWeight: 600 }}>
@@ -357,24 +370,52 @@ export const StudentProfile = ({ onNavigate, user, profileId = null, isOwnProfil
                       Aucun projet ajouté dans le portfolio.
                     </div>
                   ) : (
-                    portfolios.map((item) => (
-                      <div key={item.id} className="hover-lift" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', border: '1px solid var(--color-border)', position: 'relative', cursor: 'pointer', height: '180px' }}>
-                        <div style={{ width: '100%', height: '100%' }}>
-                          <img 
-                            src={normalizeImageUrl(item.image) || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=60'} 
-                            alt={item.title} 
-                            onError={e => {
-                              e.target.onerror = null;
-                              e.target.src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=60';
-                            }}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                          />
+                    portfolios.map((item) => {
+                      const isHovered = hoveredPort === item.id;
+                      return (
+                        <div 
+                          key={item.id} 
+                          style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', border: '1px solid var(--color-border)', position: 'relative', cursor: 'pointer', height: '180px', transition: 'box-shadow 0.3s ease' }}
+                          onMouseEnter={() => setHoveredPort(item.id)}
+                          onMouseLeave={() => setHoveredPort(null)}
+                        >
+                          <div style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
+                            <img 
+                              src={resolveMediaUrl(item.image) || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=60'} 
+                              alt={item.title} 
+                              onError={e => {
+                                e.target.onerror = null;
+                                e.target.src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=60';
+                              }}
+                              style={{ 
+                                width: '100%', 
+                                height: '100%', 
+                                objectFit: 'cover', 
+                                transform: isHovered ? 'scale(1.08)' : 'scale(1)', 
+                                transition: 'transform 0.4s ease' 
+                              }} 
+                            />
+                          </div>
+                          <div style={{ 
+                            position: 'absolute', 
+                            bottom: 0, 
+                            left: 0, 
+                            right: 0, 
+                            padding: '1rem', 
+                            background: isHovered ? 'linear-gradient(to top, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.1) 100%)' : 'linear-gradient(to top, rgba(15, 23, 42, 0.8) 0%, transparent 100%)', 
+                            zIndex: 5,
+                            transition: 'background 0.3s ease'
+                          }}>
+                            <div style={{ color: 'white', fontWeight: 800, fontSize: '0.85rem' }}>{item.title}</div>
+                            {item.description && isHovered && (
+                              <div style={{ color: '#cbd5e1', fontSize: '0.75rem', marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', lineHeight: 1.3 }}>
+                                {item.description}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0.75rem', background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent)', zIndex: 5 }}>
-                          <div style={{ color: 'white', fontWeight: 700, fontSize: '0.8rem' }}>{item.title}</div>
-                        </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </div>
